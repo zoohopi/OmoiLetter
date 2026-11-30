@@ -1,4 +1,3 @@
-import HomeMusic from "@/components/HomeMusic";
 import Link from "next/link";
 import Topbar from "@/components/Topbar";
 import Reveal from "@/components/Reveal";
@@ -25,7 +24,6 @@ export default function Home() {
       <Topbar />
 
       <main className="omoi-home">
-        <HomeMusic />
         {/* HERO — 맨 첫 화면: 사진·영상만 (글자 없음). 영상이 나오면 이 자리에 넣는다 */}
         <section id="hero" className="hero" aria-label="Omoi Letter">
           <div className="hero__media" aria-hidden="true" />
@@ -126,7 +124,7 @@ export default function Home() {
                 <br />
                 전하고 싶은 속마음을 이끌어 드릴게요.
               </p>
-              <p className="lead try-guide-title">편지 가이드</p>
+              <p className="lead try-guide-title">쉽게 편지를 쓰실 수 있게 '편지 작성 가이드'를 해드려요</p>
             </Reveal>
             <Reveal delay={200}>
               <TryQuestion />

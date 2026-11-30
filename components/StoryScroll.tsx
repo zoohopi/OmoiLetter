@@ -117,7 +117,7 @@ export default function StoryScroll() {
         <div className="story-scroll__stage">
           {STORY.map((para, i) => (
             <p key={i} className="story-scroll__para">
-              {i < 7 ? <Image className="story-scroll__handwritten-line" src={`/handwriting/story-aligned-${i + 1}.webp`} alt={para.join(" ")} width={760} height={126} sizes="(max-width: 680px) 90vw, 640px" /> : para.map((line, j) => (
+              {i < 12 ? <Image className="story-scroll__handwritten-line" src={`/handwriting/story-aligned-${i + 1}${i === 4 ? "-v2" : i >= 7 && i !== 9 ? "-single" : ""}.webp`} alt={para.join(" ").replaceAll("**", "")} width={760} height={126} sizes="(max-width: 680px) 90vw, 640px" /> : para.map((line, j) => (
                 <span key={j}>
                   <Line text={line} />
                   {j < para.length - 1 && <br />}
