@@ -7,7 +7,7 @@
 //   {q} 질문  {lead} 답의 첫 문장
 
 export type DesignId = "minimal" | "magazine"; // 우표는 추후 작업 (06. DESIGN/03 우표 디자인)
-export type LayoutId = "landscape" | "portrait" | "portrait2" | "square";
+export type LayoutId = "landscape" | "portrait" | "portrait2" | "square" | "photoStrip";
 
 export type Rect = [number, number, number, number];
 type Font = "serif" | "sans" | "arial" | "pre" | "hand" | "logo";
@@ -256,6 +256,26 @@ for (const design of [minimal, magazine]) {
   }
   const portrait2 = design.layouts.find((layout) => layout.id === "portrait2");
   if (portrait2) portrait2.label = "풀페이지";
+}
+
+// Center a single photo booth strip at the reference aspect ratio (1652 × 4920).
+const stripHeight = 459;
+const stripWidth = stripHeight * 1652 / 4920;
+const stripLeft = (PAGE_PT - stripWidth) / 2;
+const stripTop = (PAGE_PT - stripHeight) / 2;
+for (const design of [minimal, magazine]) {
+  const portrait = design.layouts.find(layout => layout.id === "portrait")!;
+  design.layouts.push({
+    ...portrait,
+    id: "photoStrip",
+    label: "네컷사진",
+    [portrait.photoSide]: {
+      ...portrait[portrait.photoSide],
+      els: portrait[portrait.photoSide].els.map((el): El => el.t === "photo"
+        ? { ...el, r: [stripLeft, stripTop, stripLeft + stripWidth, stripTop + stripHeight] }
+        : el),
+    },
+  });
 }
 
 // Both cover templates use evening purple ink.

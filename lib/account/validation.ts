@@ -31,7 +31,7 @@ export const draftSchema = z.object({
   coverPhotoId: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(), submittedAt: z.string().optional(),
   bookPhotos: z.array(z.object({ id: z.string(), photoId: z.string() })).max(500).optional(),
   letters: z.array(z.object({ id: z.string(), question: z.string().max(2000), answer: z.string().max(10000), pageId: z.string().nullable(), paper:z.union([z.literal(1),z.literal(2),z.literal(3)]).optional() })).max(500).optional(),
-  photoLayout: z.record(z.string(), z.enum(["landscape", "portrait", "portrait2", "square"])).optional(),
+  photoLayout: z.record(z.string(), z.enum(["landscape", "portrait", "portrait2", "square", "photoStrip"])).optional(),
   photoTransforms: z.record(z.string(), transform).optional(), coverPhotoTransform: transform.optional(),
   photoFrames: z.record(z.string(), transform).optional(), coverPhotoFrame: transform.optional(),
   editorStage: z.enum(["photos", "letters"]).optional(),
