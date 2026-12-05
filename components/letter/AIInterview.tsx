@@ -4,6 +4,7 @@ import type { InterviewProgress } from "@/lib/letter/types";
 import { saveInterviewProgress } from "@/lib/letter/store";
 import LetterPaperPicker from "./LetterPaperPicker";
 import TipsStory from "./TipsStory";
+import VintageMicrophone from "@/components/VintageMicrophone";
 
 type Turn = { question: string; answer: string };
 // 한 통으로 모은 편지를 300자 기준으로 나눈다. 마지막에 남는 짧은 글은 앞 장에 붙인다(700자 → 300 + 400).
@@ -56,6 +57,7 @@ export default function AIInterview({ question, onSave, onClose, onSelfQuestion,
   const [full, setFull] = useState<string | null>(null); // 전체 확인에서 고친 한 통의 편지
   // 2장에 들어올 때마다 "인터뷰 질문" 버튼을 알려 주는 안내
   const [deckCoach, setDeckCoach] = useState(true); // AI 질문 카드는 버튼을 눌러야 펼친다
+  const [tipCoach, setTipCoach] = useState(true); // 처음 들어오면 팁 카드를 밝혀 넘기는 법을 알려 준다
   const [relationship, setRelationship] = useState(initialProgress?.relationship ?? "");
   const [turns, setTurns] = useState<Turn[]>(initialProgress?.turns ?? []);
   const [choices, setChoices] = useState<string[]>(initialProgress?.choices ?? ["편지를 받는 분과 어떤 관계이고, 평소에는 뭐라고 부르나요?", "그분은 당신에게 어떤 존재인가요? 평소 부르는 호칭도 알려 주세요.", "누구에게 편지를 쓰고 싶나요? 두 분의 관계와 서로 부르는 이름을 들려주세요."]);
@@ -153,12 +155,18 @@ export default function AIInterview({ question, onSave, onClose, onSelfQuestion,
     setChoices(saved?.choices ?? [previous.question]);
     setPolished(null); setStage("interview"); setError("");
   }
+  const toggleQuestionDeck = () => { if (!showDeck && !choices.length && !busy) void request("question", turns); setShowDeck(v => !v); setDeckCoach(false); };
+
   return <dialog ref={dialog} className={`ai-interview${stage === "paper" ? " ai-interview--wide" : ""}`} aria-label="편지 인터뷰"
     onCancel={(e) => { e.preventDefault(); if (!busy && confirm("인터뷰를 닫을까요? 작성한 내용은 저장되어 다음에 이어 쓸 수 있어요.")) onClose(); }}>
     <header className="ai-interview__header">{stage === "relationship" && <h2 id="relationship-title">편지를 받는 분과 어떤 관계인가요?</h2>}<div className="ai-interview__header-actions"><button className="ai-interview__close" aria-label="인터뷰 닫기" type="button" disabled={busy} onClick={() => {
       if (confirm("인터뷰를 닫을까요? 작성한 내용은 저장되어 다음에 이어 쓸 수 있어요.")) onClose();
     }}>×</button></div></header>
-    {(stage === "interview" || stage === "from") && <TipsStory key={turns.length === 0 ? 0 : guideIndex} guide={turns.length === 0 ? 0 : guideIndex} examples={introExamples} onDone={() => answerInput.current?.focus()} />}
+    {stage === "interview" && turns.length === 0 && tipCoach && <div className="ai-coach-dim" onClick={() => setTipCoach(false)} />}
+    {(stage === "interview" || stage === "from") && <div className={`ai-tip-coach${stage === "interview" && turns.length === 0 && tipCoach ? " is-coached" : ""}`} onPointerDownCapture={() => setTipCoach(false)}>
+      <TipsStory key={turns.length === 0 ? 0 : guideIndex} guide={turns.length === 0 ? 0 : guideIndex} examples={introExamples} onDone={() => answerInput.current?.focus()} />
+      {stage === "interview" && turns.length === 0 && tipCoach && <p className="ai-coach" role="note"><span aria-hidden="true">↑</span>편지가 막막할 때 따라 쓰는 팁이에요<br />카드를 탭해서 하나씩 넘겨 보세요</p>}
+    </div>}
     {question !== "전하고 싶은 마음" && <p className="ai-interview__topic">{question}</p>}
 
     {stage === "relationship" && <form onSubmit={(e) => { e.preventDefault(); void request("question"); }}>
@@ -173,7 +181,7 @@ export default function AIInterview({ question, onSave, onClose, onSelfQuestion,
     {stage === "interview" && <form onSubmit={(e) => { e.preventDefault(); recordAnswer(); }}>
       {(turns.length === 0 || answer.trim()) && <section className="ai-letter-live ai-letter-live--opening" aria-label="현재 작성 중인 내용"><p>{turns.length === 0 ? `To. ${answer}` : answer}</p></section>}
       {turns.length === 1 && deckCoach && <div className="ai-coach-dim" onClick={() => setDeckCoach(false)} />}
-      {turns.length > 0 && <div className={`ai-center-toggle${turns.length === 1 && deckCoach ? " is-coached" : ""}`}><button type="button" className="ai-interview__tips-toggle" aria-expanded={showDeck} onClick={() => { if (!showDeck && !choices.length && !busy) void request("question", turns); setShowDeck(v => !v); setDeckCoach(false); }}>인터뷰 질문 {showDeck ? "▲" : "▼"}</button>{turns.length === 1 && deckCoach && <p className="ai-coach" role="note" onClick={() => setDeckCoach(false)}><span aria-hidden="true">↑</span>무엇을 써야 할지 막막하다면<br />인터뷰 질문을 열어보세요</p>}</div>}
+      {turns.length > 0 && <div className={`ai-center-toggle${turns.length === 1 && deckCoach ? " is-coached" : ""}`}><button type="button" className="ai-interview__mic-toggle" aria-label="인터뷰 질문" aria-expanded={showDeck} onClick={toggleQuestionDeck}><VintageMicrophone /></button><button type="button" className="ai-interview__tips-toggle" aria-expanded={showDeck} onClick={toggleQuestionDeck}>인터뷰 질문 {showDeck ? "▲" : "▼"}</button>{turns.length === 1 && deckCoach && <p className="ai-coach" role="note" onClick={() => setDeckCoach(false)}><span aria-hidden="true">↑</span>무엇을 써야 할지 막막하다면<br />인터뷰 질문을 열어보세요</p>}</div>}
       {turns.length > 0 && showDeck && !choices.length && <div className="ai-loading ai-loading--deck" role="status">{busy ? <><span className="ai-loading__spinner" aria-hidden="true" /><p>질문을 만들고 있어요</p><small>쓰신 이야기를 읽는 중이에요…</small></> : <><p>질문을 불러오지 못했어요.</p><button type="button" className="ai-question-refresh" onClick={() => void request("question", turns)}>↻ 질문 다시 받기</button></>}</div>}
       {turns.length > 0 && showDeck && choices.length > 0 && <section className="ai-question-deck" aria-label="질문 카드" aria-roledescription="캐러셀">
         <p className="ai-question-deck__label">마음에 닿는 질문을 골라 주세요.</p>

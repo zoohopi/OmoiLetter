@@ -2,12 +2,14 @@ import Link from "next/link";
 import Topbar from "@/components/Topbar";
 import Reveal from "@/components/Reveal";
 import TryQuestion from "@/components/TryQuestion";
+import TryGuide from "@/components/TryGuide";
 import WorryCards from "@/components/WorryCards";
 import StoryScroll from "@/components/StoryScroll";
 import InstaPost from "@/components/InstaPost";
 import BookPreview from "@/components/BookPreview";
 import BookTurn from "@/components/BookTurn";
 import ProductTabs from "@/components/ProductTabs";
+import PcNotice from "@/components/PcNotice";
 
 // 기준: 02. SITE/02. SITE.md — "사이트 = 한 권의 편지책". 최종 행동은 '편지 시작하기' 하나.
 
@@ -22,6 +24,7 @@ export default function Home() {
   return (
     <>
       <Topbar />
+      <PcNotice />
 
       <main className="omoi-home">
         {/* HERO — 맨 첫 화면: 사진·영상만 (글자 없음). 영상이 나오면 이 자리에 넣는다 */}
@@ -67,33 +70,6 @@ export default function Home() {
         {/* 배경을 제거한 책 영상 — 자동 재생 · 반복 재생 */}
         <BookTurn />
 
-        {/* p.01 HOOK — 늘 마음속에 있는 말 */}
-        <section id="p01" className="page hook">
-          <div className="inner">
-            <div className="hook__lines" aria-label="미안해. 사랑해. 고마워.">
-              <p className="hook__line">미안해.</p>
-              <p className="hook__line">사랑해.</p>
-              <p className="hook__line">고마워.</p>
-            </div>
-            <p className="hook__question">
-              늘 마음속에 있는 말인데<br />왜 이렇게 꺼내기 어려울까요.
-            </p>
-
-            <div className="hook__brand">
-              <h1 className="wordmark">
-                <span className="fraunces-wordmark">Omoi Letter</span>
-                <small><span className="brand-description-hand">오모이레터</span> (<span lang="ja" className="japanese-word">想い</span> <span className="brand-description-hand">Omoi</span> : 생각하는 마음)</small>
-              </h1>
-              <p className="subcopy">누군가를 생각하는 마음을 인터뷰하고, 편지로 전합니다.</p>
-            </div>
-
-            <p className="scroll-cue">
-
-              <span />
-            </p>
-          </div>
-        </section>
-
         {/* p.02 TARGET */}
         <section id="p02" className="page">
           <div className="inner">
@@ -111,21 +87,37 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="p01" className="page hook">
+          <div className="inner">
+            <div className="hook__lines" aria-label="미안해. 사랑해. 고마워.">
+              <p className="hook__line">미안해.</p>
+              <p className="hook__line">사랑해.</p>
+              <p className="hook__line">고마워.</p>
+            </div>
+            <p className="hook__question">
+              늘 마음속에 있는 말인데<br />왜 이렇게 꺼내기 어려울까요.
+            </p>
+          </div>
+        </section>
+
         {/* p.03 EPIPHANY — 빈 편지지 + 인터뷰 예시 (예전 p.04 TRY와 합침) */}
         <section id="p03" className="page">
           <div className="inner">
             <Reveal className="center">
-              <h2 className="headline">빈 편지지 앞에서는 누구나 막힙니다.</h2>
-              <p className="lead">
-                가이드와 인터뷰를 통해
-                <br />
-                전하고 싶은 속마음을 이끌어 드릴게요.
-              </p>
-              <p className="lead try-guide-title">쉽게 편지를 쓰실 수 있게 '편지 작성 가이드'를 해드려요</p>
+              <h2 className="headline guide-handwritten-heading">편지가 막막하다면, 두 가지만 따라오세요</h2>
             </Reveal>
             <Reveal delay={200}>
-              <TryQuestion />
+              <h3 className="try-part"><span>1</span>편지팁</h3>
+              <TryGuide />
             </Reveal>
+          </div>
+        </section>
+
+        {/* 인터뷰 예시 — 질문 → 답변하기 → 글씨가 편지책에 담기는 모션 (가이드와 분리) */}
+        <section id="interview" className="page">
+          <div className="inner">
+            <h3 className="try-part"><span>2</span>인터뷰</h3>
+            <TryQuestion />
           </div>
         </section>
 

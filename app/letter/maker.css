@@ -1551,13 +1551,21 @@
 @keyframes ai-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ai-loading__spinner { animation-duration: 2.4s; } }
 
-.ai-center-toggle { display: flex; justify-content: center; margin: 12px 0; }
+.ai-center-toggle { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 12px 0; }
+.ai-center-toggle .vintage-microphone { width: 66px; height: 84px; filter: drop-shadow(0 3px 4px #17112633); }
+.ai-center-toggle .vintage-microphone__fallback { font-size: 42px; }
+.ai-interview__mic-toggle { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.ai-interview__mic-toggle:focus-visible { outline: 2px solid #695974; outline-offset: 2px; border-radius: 8px; }
+.ai-center-toggle.is-coached .vintage-microphone { filter: none; }
 .ai-question-deck .ai-question-actions { margin-top: 14px; justify-content: center; }
 .ai-loading--deck { padding: 32px 0; }
 /* 2장: 인터뷰 질문 버튼 안내 */
 .ai-coach-dim { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / .45); cursor: pointer; }
 .ai-center-toggle.is-coached { position: relative; z-index: 6; }
 .ai-center-toggle.is-coached .ai-interview__tips-toggle { background: #fff; }
+/* 1장: 처음 들어오면 팁 카드 안내 */
+.ai-tip-coach.is-coached { position: relative; z-index: 6; }
+.ai-tip-coach.is-coached .tip-story { box-shadow: 0 0 0 4px #fffdf8, 0 12px 30px #0000004d; }
 .ai-coach { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: max-content; margin: 0; display: grid; justify-items: center; gap: 4px; color: #fff; font: 400 16px/1.6 var(--font-body), sans-serif; text-align: center; cursor: pointer; animation: tip-in .4s ease both; }
 .ai-coach span { font: 28px/1 Arial, sans-serif; }
 .ai-letter-pages__title { margin: 0 0 6px; text-align: center; font: 400 24px/1.4 var(--font-title), serif; }

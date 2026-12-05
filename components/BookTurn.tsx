@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+// 정면 → 왼쪽 20° → 오른쪽 20° → 정면을 반복 (원래 360° 회전 영상: book-rotation-s25-smooth)
 const MEDIA = "/product-book/video/book-rotation-s25-smooth";
 const subscribe = () => () => {};
 // WebKit can play WebM while discarding its alpha. Use the transparent WebP

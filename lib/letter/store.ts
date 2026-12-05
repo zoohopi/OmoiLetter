@@ -162,8 +162,10 @@ export function updateDraft(change: (d: Draft) => Partial<Draft>) {
   const current = readDraft();
   if (!current || current.status === "submitted") return;
   const patch = change(current);
-  const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
-  if (contentOf(next) !== contentOf(current)) {
+  const changed = contentOf({ ...current, ...patch }) !== contentOf(current);
+  // 책 내용이 그대로면(단계 이동 등) 수정 시각을 두지 않아 자동 저장이 돌지 않게 한다.
+  const next = { ...current, ...patch, updatedAt: changed ? new Date().toISOString() : current.updatedAt };
+  if (changed) {
     loadHistory(current);
     const key = Object.keys(patch).filter((k) => !["step", "editorStage", "interviewIndex"].includes(k)).sort().join(",");
     const now = Date.now();

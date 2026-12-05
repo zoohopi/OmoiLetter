@@ -34,7 +34,12 @@ export default function PhotoSelection({ anchor, url, width, height, imageWidth,
     onPointerMove={(e) => {
       const g = gesture.current; if (!g) return;
       const dx = (e.clientX - g.x) / g.unit, dy = (e.clientY - g.y) / g.unit;
-      if (!g.corner) { change({ ...g.value, x: g.value.x + dx, y: g.value.y + dy }); return; }
+      if (!g.corner) {
+        // Shift를 누르고 움직이면 더 많이 움직인 쪽(수평 또는 수직)으로만 이동한다.
+        const lock = e.shiftKey ? (Math.abs(dx) >= Math.abs(dy) ? "x" : "y") : null;
+        change({ ...g.value, x: g.value.x + (lock === "y" ? 0 : dx), y: g.value.y + (lock === "x" ? 0 : dy) });
+        return;
+      }
       const [sx, sy] = g.corner;
       const w = imageWidth * g.value.scale, h = imageHeight * g.value.scale;
       const scale = Math.max(.1, Math.min(6, g.value.scale * (1 + (dx * sx * w + dy * sy * h) / (w * w + h * h))));

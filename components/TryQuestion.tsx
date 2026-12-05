@@ -1,21 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import VintageMicrophone from "@/components/VintageMicrophone";
 import { SamplePage } from "@/components/BookPreview";
 import type { PageSpec } from "@/components/letter/BookPage";
-import "@/components/letter/tips.css";
 
-// p.04 — 인터뷰 예시. '인터뷰하기'를 누르면 따옴표·질문·'답변하기'가 페이드인되고,
-// '답변하기'를 누르면 답이 한 글자씩 페이드인으로 나타난다. 다 쓰면 뒤에 펼친 편지책(매거진 디자인)이
-// 페이드인되고, 글씨는 보이는 그대로 줄마다 책의 제자리로 옮겨가 안착한다. (방문자가 직접 쓰지 않음)
+// 인터뷰 예시 (가이드 TryGuide 아래 섹션) — 제작하기의 실제 AI 인터뷰 화면을 그대로 재현한다.
+// 1) 화면에 들어오면 → 버튼을 누르는 클릭 효과와 함께 질문 카드를 01 → 02 → 03으로 넘긴 뒤 03을 누른다.
+// 2) 그 아래 '편지에 담고 싶은 말' 입력칸에 답이 한 글자씩 타이핑된다.
+// 3) 다 쓰면 뒤에 펼친 편지책(매거진 디자인)이 페이드인되고, 질문·답 글씨가 줄마다 책의 제자리로 옮겨가 안착한다.
 const QUESTION_LINES = ["두 분은 어디서 처음 만나셨나요?", "또 첫인상은 어떠셨나요?"];
+const CARDS = ["둘만의 기억나는 장소가 있나요?\n그곳에서 무엇을 했나요?", "함께 가장 많이 웃었던 날은\n언제였나요?", QUESTION_LINES.join("\n")];
+// 클릭 시나리오 (재생 시작부터 ms): → 두 번 → 03 카드 누름
+const TAP_MS = 160; // 누르고 화면이 반응하기까지
+const SCRIPT: { at: number; tap: "next" | "pick" }[] = [
+  { at: 1200, tap: "next" },
+  { at: 2700, tap: "next" },
+  { at: 4300, tap: "pick" },
+];
+const ANSWER_DELAY_MS = 900; // 카드를 고르고 입력칸이 화면에 보이면, 잠시 뒤 답을 쓰기 시작
 // 예시 답 — 실제 고객의 글이 아니라는 것을 화면에 '예시'로 표시한다.
 const ANSWER_LINES = ["동석이 생일 파티에서 너를 처음 봤었어.", "밝은 모습으로 케이크를 들고 오던 모습이,", "너무 귀여워서 아직도 기억에 남아."];
 const SAMPLE = ANSWER_LINES.join("\n");
 // 줄마다 첫 글자의 번호 (한 글자씩 나타나는 순서가 줄을 넘어 이어진다)
 const LINE_START = ANSWER_LINES.map((_, i) => ANSWER_LINES.slice(0, i).reduce((sum, l) => sum + l.length + 1, 0));
-const STEP_MS = 42.5; // 한 글자 간격 · 기존보다 2배 빠르게
+const STEP_MS = 70; // 한 글자 간격 (직접 타이핑하는 속도)
 const SETTLE_MS = 900; // 다 쓴 뒤 잠깐 머무는 시간
 const BOOK_FADE_MS = 700; // 뒤에 책이 나타나는 시간
 const FLY_MS = 1200; // 글씨가 책 제자리로 가는 시간
@@ -28,22 +36,82 @@ const RIGHT: PageSpec = { ...LEAF, side: "right" };
 type Phase = "write" | "book" | "fly" | "landed";
 
 export default function TryQuestion() {
+  const rootRef = useRef<HTMLDivElement>(null);
   const letterRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false); // '인터뷰하기'를 눌러 따옴표·질문이 나옴
-  const [tips, setTips] = useState(false); // '인터뷰 예시'를 누르면 먼저 편지 쓰는 팁(1. 편지의 시작)을 보여 준다
-  const [tipStep, setTipStep] = useState(0); // 팁 카드 0: To. 엄마 → 1: 마음을 덧붙인 이름
+  const inputRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLSpanElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [tap, setTap] = useState<{ x: number; y: number; n: number; on: "next" | "pick" | null }>({ x: 0, y: 0, n: 0, on: null }); // 클릭 효과 자리·횟수·눌린 대상
+  const [card, setCard] = useState(0); // 보이는 질문 카드
+  const [picked, setPicked] = useState(false); // 마지막 카드를 골랐음
+  const [inputSeen, setInputSeen] = useState(false); // 입력칸이 화면에 들어옴
   const [answering, setAnswering] = useState(false);
   const [count, setCount] = useState(0);
   const [phase, setPhase] = useState<Phase>("write");
 
-  const startInterview = () => {
-    letterRef.current?.closest("section")?.classList.add("is-interviewing");
-    setTips(false);
-    setShown(true);
-  };
+  // 화면에 들어오면 한 번 재생
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setPlaying(true);
+      io.disconnect();
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-  // '답변하기'를 누른 뒤 한 글자씩
+  // → 두 번 → 03 카드 누름 → 고르기
+  useEffect(() => {
+    if (!playing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = setTimeout(() => { setCard(CARDS.length - 1); setPicked(true); }, 0);
+      return () => clearTimeout(t);
+    }
+    // 누르는 대상의 가운데 (기준: 이 컴포넌트의 왼쪽 위)
+    const point = (el: HTMLElement | null) => {
+      const root = rootRef.current;
+      if (!el || !root) return null;
+      const r = el.getBoundingClientRect(), o = root.getBoundingClientRect();
+      return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 };
+    };
+    const timers = SCRIPT.flatMap((step) => [
+      setTimeout(() => {
+        const p = point(step.tap === "next" ? nextRef.current : cardRef.current);
+        if (p) setTap((t) => ({ ...p, n: t.n + 1, on: step.tap }));
+      }, step.at),
+      setTimeout(() => setTap((t) => ({ ...t, on: null })), step.at + 260),
+      setTimeout(() => {
+        if (step.tap === "next") setCard((c) => Math.min(c + 1, CARDS.length - 1));
+        else setPicked(true);
+      }, step.at + TAP_MS),
+    ]);
+    return () => timers.forEach(clearTimeout);
+  }, [playing]);
+
+  // 입력칸이 화면에 보여야 타이핑을 시작한다 (모바일에서 카드 아래로 내려왔을 때)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setInputSeen(true);
+      io.disconnect();
+    }, { threshold: 0.9 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!picked || !inputSeen) return;
+    const t = setTimeout(() => setAnswering(true), ANSWER_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [picked, inputSeen]);
+
+  // 답이 한 글자씩
   useEffect(() => {
     if (!answering) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -94,8 +162,34 @@ export default function TryQuestion() {
     return () => timers.forEach(clearTimeout);
   }, [count]);
 
+  const typing = answering && count < SAMPLE.length;
+
   return (
-    <div className="try try--sample">
+    <div className="try try--sample try--live" ref={rootRef}>
+      {/* 질문 카드 덱 — 제작하기 AI 인터뷰와 같은 모양 */}
+      <section className={`qdeck ${picked ? "is-picked" : ""}`} aria-label="인터뷰 질문 카드" aria-roledescription="캐러셀">
+        <p className="qdeck__label">마음에 닿는 질문을 골라 주세요.</p>
+        <div className="qdeck__stack">
+          <span className="qdeck__back qdeck__back--left" aria-hidden="true" />
+          <span className="qdeck__back qdeck__back--right" aria-hidden="true" />
+          <div key={card} ref={cardRef} className={`qdeck__front ${tap.on === "pick" ? "is-pressed" : ""}`} aria-live="polite">
+            <small>QUESTION {String(card + 1).padStart(2, "0")}</small>
+            <p>{CARDS[card]}</p>
+            {picked && <span className="qdeck__chip">✓ 이 질문으로 쓸게요</span>}
+          </div>
+        </div>
+        <div className="qdeck__navigation" aria-hidden="true">
+          <span>←</span>
+          <span>{card + 1} / {CARDS.length}</span>
+          <span ref={nextRef} className={tap.on === "next" ? "is-pressed" : ""}>→</span>
+        </div>
+      </section>
+
+      {/* 누르는 자리에 퍼지는 클릭 효과 */}
+      <span className="qtap" style={{ transform: `translate(${tap.x}px, ${tap.y}px)` }} aria-hidden="true">
+        {tap.n > 0 && <span key={tap.n} className="qtap__ring" />}
+      </span>
+
       <div className={`try__stage is-${phase}`}>
         {/* 다 쓴 글이 담기는 펼친 편지책 */}
         <div className="try__book" ref={bookRef} aria-hidden={phase === "write"}>
@@ -103,10 +197,7 @@ export default function TryQuestion() {
           <SamplePage page={RIGHT} />
         </div>
 
-        <div className={`try__letter ${shown ? "is-shown" : ""}`} ref={letterRef} aria-label={`예시 질문: ${QUESTION_LINES.join(" ")}`}>
-          <p className="try__quote" aria-hidden="true">
-            <span className="try__fly" data-to="quote">“</span>
-          </p>
+        <div className={`try__letter ${picked ? "is-shown" : ""}`} ref={letterRef} aria-label={`예시 질문: ${QUESTION_LINES.join(" ")}`}>
           <p className="try__q">
             {QUESTION_LINES.map((line, i) => (
               <span key={i} className="try__line">
@@ -116,50 +207,29 @@ export default function TryQuestion() {
               </span>
             ))}
           </p>
-          {/* 답 자리는 미리 잡아 두고, 그 가운데에 '답변하기' 버튼 */}
+          {/* 실제 인터뷰의 '편지에 담고 싶은 말' 입력칸 */}
           <div className="try__aw">
-            <p className="try__a" aria-label={answering ? `예시 답: ${SAMPLE}` : undefined}>
-              {ANSWER_LINES.map((line, li) => (
-                <span key={li} className="try__line">
-                  <span className="try__fly" data-to="a" data-line={li}>
-                    {[...line].map((ch, i) => (
-                      <span key={i} aria-hidden="true" className={`try__ch ${LINE_START[li] + i < count ? "is-on" : ""}`}>
-                        {ch}
-                      </span>
-                    ))}
+            <p className="try__label">편지에 담고 싶은 말을 적어 주세요.</p>
+            <div ref={inputRef} className={`try__input ${typing ? "is-typing" : ""}`}>
+              <p className="try__a" aria-label={answering ? `예시 답: ${SAMPLE}` : undefined}>
+                {count === 0 && <span className="try__placeholder">지금 떠오르는 말 그대로 적어 주세요.</span>}
+                {ANSWER_LINES.map((line, li) => (
+                  <span key={li} className="try__line">
+                    <span className="try__fly" data-to="a" data-line={li}>
+                      {[...line].map((ch, i) => (
+                        <span key={i} aria-hidden="true" className={`try__ch ${LINE_START[li] + i < count ? "is-on" : ""}`}>
+                          {ch}
+                        </span>
+                      ))}
+                    </span>
                   </span>
-                </span>
-              ))}
-            </p>
-            {shown && !answering && (
-              <button className="btn btn--small try__answer" type="button" onClick={() => setAnswering(true)}>
-                답변하기
-              </button>
-            )}
-          </div>
-          {!shown && tips && (
-            <div className="try__tips">
-              <section className="tip-story" aria-label="편지의 시작 예시">
-                {tipStep === 0 ? <div key="0" className="tip-story__card">
-                  <p className="tip-paper">To. 엄마</p>
-                  <p className="tip-story__text">편지는 받는 사람 이름부터 시작해요.</p>
-                </div> : <div key="1" className="tip-story__card">
-                  <p className="tip-paper">To. <span className="tip-type" style={{ "--n": 13, animationDelay: "300ms" } as React.CSSProperties}>언제나 나를 믿어주는 우리 </span>엄마</p>
-                  <p className="tip-story__text">이름 앞에 마음을 살짝 덧붙여 보세요.</p>
-                </div>}
-              </section>
-              <button className="btn btn--small" type="button" onClick={() => (tipStep === 0 ? setTipStep(1) : startInterview())}>계속하기</button>
+                ))}
+              </p>
             </div>
-          )}
-          {!shown && !tips && (
-            <button className="try__start try__mic" type="button" onClick={() => setTips(true)}>
-              <VintageMicrophone />
-              <span className="btn">인터뷰 예시</span>
-            </button>
-          )}
+          </div>
         </div>
       </div>
-      <p className="preview__note">쓴 그대로 편지에 옮겨져요.</p>
+      <p className="preview__note">쓴 편지는 책에 담겨요.</p>
     </div>
   );
 }

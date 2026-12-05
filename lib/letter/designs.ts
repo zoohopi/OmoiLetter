@@ -62,7 +62,7 @@ const mSerif = (size: number, lead: number, more: Partial<TextStyle> = {}): Text
 
 const minimal: Design = {
   id: "minimal",
-  name: "미니멀",
+  name: "표지 디자인 1",
   cover: {
     bg: MP,
     els: [
@@ -133,7 +133,7 @@ const gQuote = (x: number, y: number): El => ({ t: "text", r: [x, y - 32, x + 21
 
 const magazine: Design = {
   id: "magazine",
-  name: "매거진",
+  name: "표지 디자인 2",
   cover: {
     bg: GC,
     els: [

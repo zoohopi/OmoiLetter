@@ -146,7 +146,6 @@ export default function StartPage() {
           </ul>
           <section className="start-cover-fields" aria-labelledby="cover-details-heading">
             <h2 id="cover-details-heading">표지에 담을 내용을 적어 주세요</h2>
-            <p>입력한 내용이 위 표지에 바로 반영돼요.</p>
             <label htmlFor="cover-title">제목</label>
             <textarea id="cover-title" rows={2} maxLength={100} value={draft.coverTitle ?? "말하지 못한 마음을,\n한 권의 편지로."} onChange={e => updateDraft(() => ({ coverTitle:e.target.value }))} placeholder="책 제목을 입력해 주세요" />
             <label htmlFor="cover-recipient">받으시는 분</label>

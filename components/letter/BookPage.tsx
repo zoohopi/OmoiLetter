@@ -125,7 +125,7 @@ export default function BookPage({ page, designOverride, design: designId, size,
     "--trim-h": `${trimOf(size).h}mm`,
     "--bleed": bleed ? `${BLEED_MM}mm` : "0mm",
     "--pt": `calc(var(--trim) / ${PAGE_PT})`,
-    background: page.kind === "leaf" && page.letterPaper && page.answer.trim() ? "#FDFCF9" : pd.bg,
+    background: page.kind === "leaf" ? "#FDFCF9" : pd.bg, // 내지는 글 쪽·사진 쪽 모두 같은 밝은 종이색
   } as CSSProperties;
 
   const ctx: Ctx = {
@@ -311,7 +311,8 @@ function PhotoSlot({ r, ctx }: { r: Rect; ctx: Ctx }) {
   const ratio = intrinsic?.url === url ? intrinsic.ratio : width / height;
   // Size the full image itself, not an already-cropped object-fit box.
   const imageWidth = Math.max(width, height * ratio), imageHeight = imageWidth / ratio;
-  const photoStyle = box(r);
+  // 사진이 프레임보다 작아 생긴 빈 곳은 페이지 색 그대로 둔다 (인쇄 시 투톤 방지). 빈 프레임만 회색 안내.
+  const photoStyle: CSSProperties = { ...box(r), ...(url ? { background: "transparent" } : null) };
   const imageStyle: CSSProperties = {
     inset: "auto", width: `calc(var(--pt) * ${imageWidth})`, height: `calc(var(--pt) * ${imageHeight})`,
     left: `calc(50% - var(--pt) * ${imageWidth / 2})`, top: `calc(50% - var(--pt) * ${imageHeight / 2})`,
@@ -347,8 +348,11 @@ function PhotoSlot({ r, ctx }: { r: Rect; ctx: Ctx }) {
       }}
       onPointerMove={(e) => {
         const start = drag.current; if (!start) return;
-        const x = start.value.x + (e.clientX - start.x) * start.unit;
-        const y = start.value.y + (e.clientY - start.y) * start.unit;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        // Shift를 누르고 움직이면 더 많이 움직인 쪽(수평 또는 수직)으로만 이동한다.
+        const lock = e.shiftKey ? (Math.abs(dx) >= Math.abs(dy) ? "x" : "y") : null;
+        const x = start.value.x + (lock === "y" ? 0 : dx) * start.unit;
+        const y = start.value.y + (lock === "x" ? 0 : dy) * start.unit;
         adjust.change({ scale: start.value.scale,
           x: Math.max(-width * .75, Math.min(width * .75, x)),
           y: Math.max(-height * .75, Math.min(height * .75, y)) });

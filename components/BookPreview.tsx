@@ -47,9 +47,8 @@ export default function BookPreview() {
           trigger: section,
           // Pin after the full book clears the viewport bottom, keeping the heading when space allows.
           start: () => {
-            const eyebrow = section.querySelector<HTMLElement>(".eyebrow");
             const headline = section.querySelector<HTMLElement>(".headline");
-            if (!eyebrow || !headline) return "top top";
+            if (!headline) return "top top";
             // 나타나기 애니메이션(translate)에 흔들리지 않게 offsetTop으로 잰다
             const y = (node: HTMLElement) => {
               let sum = 0;
@@ -58,11 +57,11 @@ export default function BookPreview() {
             };
             const inner = section.querySelector<HTMLElement>(".inner");
             const zoom = inner ? Number.parseFloat(getComputedStyle(inner).zoom) || 1 : 1;
-            const eyebrowOffset = (y(eyebrow) - y(section as HTMLElement)) * zoom;
+            const headlineOffset = (y(headline) - y(section as HTMLElement)) * zoom;
             const bar = document.querySelector<HTMLElement>(".topbar")?.getBoundingClientRect().height ?? 0;
             const stage = el.querySelector<HTMLElement>(".book__stage");
             const bookBottom = stage ? (y(stage) - y(section as HTMLElement) + stage.offsetHeight) * zoom : 0;
-            const headingStart = eyebrowOffset - bar - 16;
+            const headingStart = headlineOffset - bar - 16;
             const bookStart = bookBottom - window.innerHeight + 32;
             return `top+=${Math.max(headingStart, bookStart)} top`;
           },
