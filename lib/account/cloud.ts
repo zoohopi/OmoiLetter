@@ -2,6 +2,7 @@
 import { browserSupabase } from "@/lib/supabase/client";
 import { getPhoto, putPhoto, restoreCloudDraft, setCloudMetadata } from "@/lib/letter/store";
 import type { Draft } from "@/lib/letter/types";
+import { hasSaveConflict, rememberSaveConflict } from "./save-conflict";
 import { draftSchema } from "./validation";
 
 export function photoIds(draft: Draft) {
@@ -13,10 +14,11 @@ async function checkUser(userId: string) {
   return db;
 }
 export async function saveBook(draft: Draft, userId: string) {
-  const db = await checkUser(userId);
+  if (hasSaveConflict(userId, draft)) return null;
   const id = draft.cloudId ?? crypto.randomUUID();
   // Persist the id before uploading so retries never create duplicate books.
-  setCloudMetadata(userId, draft.createdAt, { cloudId: id });
+  if (!draft.cloudId) setCloudMetadata(userId, draft.createdAt, { cloudId: id });
+  const db = await checkUser(userId);
   const payload = draftSchema.parse(draft);
   const existing = await db.from("book_assets").select("object_path").eq("book_id", id);
   if (existing.error) throw new Error("저장소를 확인하지 못했어요. 다시 시도해 주세요.");
@@ -36,9 +38,14 @@ export async function saveBook(draft: Draft, userId: string) {
     assets[photoId] = { path, mime: blob.type, size: blob.size };
   }
   await checkUser(userId);
-  const { data: revision, error } = await db.rpc("save_my_book", { p_id: id, p_expected_revision: draft.cloudRevision ?? 0, p_draft: payload, p_assets: assets });
+  const expectedRevision = draft.cloudRevision ?? 0;
+  if (hasSaveConflict(userId, { ...draft, cloudId: id })) return null;
+  const { data: revision, error } = await db.rpc("save_my_book", { p_id: id, p_expected_revision: expectedRevision, p_draft: payload, p_assets: assets }).retry(false);
   if (error) {
-    if (error.code === "40001") throw new Error("다른 기기에 더 최신 기록이 있어요. 보관함에서 최신 책을 다시 열어 주세요. 현재 기기의 작업은 그대로 남아 있어요.");
+    if (error.code === "40001") {
+      rememberSaveConflict(userId, id, expectedRevision);
+      return null;
+    }
     throw new Error("책을 보관하지 못했어요. 잠시 후 다시 저장해 주세요.");
   }
   setCloudMetadata(userId, draft.createdAt, { cloudId: id, cloudRevision: Number(revision), cloudSavedAt: draft.updatedAt });

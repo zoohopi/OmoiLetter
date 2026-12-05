@@ -71,6 +71,10 @@ function readDraft(): Draft | null {
   return cachedDraft;
 }
 
+export function readAccountDraft(owner: string) {
+  return accountUserId === owner ? readDraft() : null;
+}
+
 function writeDraft(draft: Draft | null) {
   try {
     if (draft) localStorage.setItem(draftKey(), JSON.stringify(draft));
