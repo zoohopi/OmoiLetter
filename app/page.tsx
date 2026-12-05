@@ -117,7 +117,6 @@ export default function Home() {
         <section id="p03" className="page">
           <div className="inner">
             <Reveal className="center">
-              <p className="eyebrow">p.05</p>
               <h2 className="headline">빈 편지지 앞에서는 누구나 막힙니다.</h2>
               <p className="lead">
                 가이드와 인터뷰를 통해
