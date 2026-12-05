@@ -112,7 +112,6 @@ export default function StoryScroll() {
   return (
     <div className="story-scroll" ref={root}>
       <div className="story-scroll__inner">
-        <p className="eyebrow">p.02</p>
         <h2 className="headline story-scroll__handwritten"><Image src="/handwriting/story-heading-marker-v1.webp" alt="오모이레터를 만든 이유" width={648} height={95} sizes="(max-width: 680px) 90vw, 640px" /></h2>
         <div className="story-scroll__stage">
           {STORY.map((para, i) => (

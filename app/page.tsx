@@ -40,7 +40,6 @@ export default function Home() {
         <section id="p06" className="page page--book">
           <div className="inner center">
             <Reveal>
-              <p className="eyebrow">p.01</p>
               <h2 className="headline">마음을 담은 편지, 사진과 함께 책으로 만들어드립니다</h2>
               <p className="lead">
                 사진을 고르고, 인터뷰 질문에 답해 주세요.
@@ -99,7 +98,6 @@ export default function Home() {
         <section id="p02" className="page">
           <div className="inner">
             <Reveal>
-              <p className="eyebrow">p.04</p>
               <h2 className="headline">이번 기념일 선물, 정하셨나요?</h2>
               <p className="lead">혹시 이런 고민, 하고 계신가요?</p>
             </Reveal>
@@ -149,7 +147,6 @@ export default function Home() {
         <section id="p09" className="page">
           <div className="inner">
             <Reveal className="center">
-              <p className="eyebrow">p.06</p>
               <h2 className="headline">
                 무료로 미리보기 책을 만들어보세요.
               </h2>
@@ -187,7 +184,6 @@ export default function Home() {
         <section id="p07" className="page">
           <div className="inner">
             <Reveal className="center">
-              <p className="eyebrow">p.07</p>
               <h2 className="headline">4일 전에 제작해 주세요.</h2>
               <p className="lead">
                 <strong>편지를 완성하면, 4일 안에 도착합니다.</strong>
