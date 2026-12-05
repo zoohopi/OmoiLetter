@@ -2495,7 +2495,7 @@ body {
   display: block;
   position: relative;
   left: 50%;
-  width: min(173.5%, 125vw);
+  width: min(138.8%, 100vw);
   max-width: none;
   height: auto;
   transform: translateX(-50%);
@@ -2616,3 +2616,18 @@ body {
 #p03 .try-guide-title { display: none; }
 #p03:has(.try__tips) .inner > .center .lead:not(.try-guide-title) { display: none; }
 #p03:has(.try__tips) .try-guide-title { display: block; }
+
+@font-face {
+  font-family: "Fraunces Wordmark";
+  src: url("/fraunces-wordmark.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.fraunces-wordmark {
+  font-family: "Fraunces Wordmark", var(--font-logo), serif;
+  font-size: 70%;
+  font-weight: 900;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 24, "SOFT" 100, "WONK" 0;
+}

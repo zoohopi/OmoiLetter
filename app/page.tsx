@@ -82,7 +82,7 @@ export default function Home() {
 
             <div className="hook__brand">
               <h1 className="wordmark">
-                Omoi Letter
+                <span className="fraunces-wordmark">Omoi Letter</span>
                 <small><span className="brand-description-hand">오모이레터</span> (<span lang="ja" className="japanese-word">想い</span> <span className="brand-description-hand">Omoi</span> : 생각하는 마음)</small>
               </h1>
               <p className="subcopy">누군가를 생각하는 마음을 인터뷰하고, 편지로 전합니다.</p>
@@ -218,7 +218,7 @@ export default function Home() {
           <div className="inner">
             <Reveal>
               <p className="wordmark">
-                Omoi Letter
+                <span className="fraunces-wordmark">Omoi Letter</span>
                 <small><span className="brand-description-hand">오모이레터</span> (<span lang="ja" className="japanese-word">想い</span> <span className="brand-description-hand">Omoi</span> : 생각하는 마음)</small>
               </p>
               <p className="subcopy">누군가를 생각하는 마음을 인터뷰하고, 편지로 전합니다.</p>
