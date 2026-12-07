@@ -205,7 +205,7 @@ export default function Home() {
           <div className="inner">
             <Reveal>
               <p className="wordmark">
-                <span className="fraunces-wordmark">Omoi Letter</span>
+                <span className="closing-wordmark" role="img" aria-label="Omoi Letter" />
                 <small><span className="brand-description-hand">오모이레터</span> (<span lang="ja" className="japanese-word">想い</span> <span className="brand-description-hand">Omoi</span> : 생각하는 마음)</small>
               </p>
               <p className="subcopy">누군가를 생각하는 마음을 인터뷰하고, 편지로 전합니다.</p>
@@ -219,7 +219,7 @@ export default function Home() {
       </main>
 
       <footer className="footer">
-        <b>Omoi Letter</b>
+        <span className="closing-wordmark" role="img" aria-label="Omoi Letter" />
         말하지 못한 마음을, 한 권의 편지로
       </footer>
     </>

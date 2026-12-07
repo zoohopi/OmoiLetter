@@ -2738,3 +2738,36 @@ body {
 @keyframes qtap { from { transform: scale(.35); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .qtap { display: none; } }
 
+
+.closing-wordmark {
+  display: block;
+  width: min(1100px, 100%);
+  aspect-ratio: 1907 / 825;
+  margin-inline: auto;
+}
+.closing-wordmark::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--cream-dim);
+  mask: url("/brand/omoi-letter-logo.png") center / contain no-repeat;
+}
+.footer .closing-wordmark {
+  width: min(330px, 100%);
+  margin-bottom: 10px;
+}
+
+
+.exit .closing-wordmark {
+  filter: drop-shadow(0 0 14px rgba(246, 201, 165, 0.4));
+  width: min(1430px, 130%, calc(100vw - 2 * var(--gutter)));
+  max-width: none;
+  position: relative;
+  left: 50%;
+  margin-inline: 0;
+  translate: -50% 0;
+}
+
+.exit .wordmark small {
+  margin-top: calc(21px - clamp(24px, 8vw, 110px));
+}

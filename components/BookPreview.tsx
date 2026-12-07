@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import "./book-making.css";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -73,6 +75,36 @@ export default function BookPreview() {
         },
       });
       gsap.set(sheets, { rotationY: 0 });
+      const making = el.querySelector(".book-making");
+      const selection = el.querySelector(".book-making__selection");
+      const photos = gsap.utils.toArray<HTMLElement>(".book-making__photo", el);
+      const make = el.querySelector(".book-making__make");
+      const progress = el.querySelector(".book-making__progress");
+      gsap.set(making, { autoAlpha: 1 });
+      gsap.set(model, { autoAlpha: 0 });
+      gsap.set(photos, { zIndex: (index) => index + 1 });
+      for (const photo of photos) {
+        const badge = photo.querySelector(".book-making__badge");
+        tl.to(photo, { scale: .92, duration: .12 });
+        tl.to(photo, { scale: 1, outlineColor: "#1683ff", duration: .24 });
+        tl.to(badge, { scale: 1, duration: .35, ease: "back.out(3)" }, "<");
+        tl.to({}, { duration: .1 });
+      }
+      tl.to(make, { autoAlpha: 1, duration: .2 });
+      tl.to({}, { duration: .35 });
+      tl.to(make, { scale: .89, duration: .13 });
+      tl.to(make, { scale: 1, duration: .15 });
+      tl.to(photos, {
+        x: (index) => photos[1].offsetLeft - photos[index].offsetLeft,
+        rotation: (index) => (index - 1) * 7,
+        duration: .65,
+        ease: "power2.inOut",
+      });
+      tl.to(selection, { autoAlpha: 0, scale: .86, duration: .3 });
+      tl.to(progress, { autoAlpha: 1, duration: .2 });
+      tl.to(el.querySelector(".book-making__spinner"), { rotation: 540, duration: .9 });
+      tl.to(making, { autoAlpha: 0, duration: .25 }, "finished");
+      tl.to(model, { autoAlpha: 1, duration: .45 }, "finished");
       tl.to({}, { duration: .45 });
       tl.to(model, { xPercent: 50, duration: .4 }, "open");
       sheets.slice(0, -1).forEach((sheet, i) => {
@@ -98,6 +130,23 @@ export default function BookPreview() {
   return (
     <div className="book book--physical book--scroll" ref={root}>
       <div className="book__stage">
+        <div className="book-making" aria-hidden="true">
+          <div className="book-making__selection">
+            <div className="book-making__tray">
+              {[2, 1, 3].map((photo) => (
+                <div key={photo} className="book-making__photo">
+                  <Image src={`/sample/mag-${photo}.jpg`} alt="" width={320} height={232} />
+                  <span className="book-making__badge">✓</span>
+                </div>
+              ))}
+            </div>
+            <span className="book-making__make">만들기</span>
+          </div>
+          <div className="book-making__progress">
+            <p>사진과 편지를 책으로 엮는 중</p>
+            <div className="book-making__spinner" />
+          </div>
+        </div>
         <div className="book__ground" aria-hidden="true" />
         <div className="book__model">
           <div className="book__backboard" aria-hidden="true" />
@@ -118,7 +167,7 @@ export default function BookPreview() {
           </div>
         </div>
       </div>
-      <p className="book__scroll-hint">스크롤해서 편지를 펼쳐 보세요</p>
+      <p className="book__scroll-hint">스크롤해서 사진이 편지책이 되는 과정을 보세요</p>
 
     </div>
   );
