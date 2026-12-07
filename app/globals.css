@@ -262,6 +262,10 @@ button {
   padding-top: 96px;
 }
 
+.hook .headline + .hook__lines {
+  margin-block: clamp(36px, 6vw, 80px);
+}
+
 .hook__lines {
   display: grid;
   gap: 6px;
@@ -2647,7 +2651,10 @@ body {
   width: clamp(18px, 8vw, 62px);
   border-top: 1px solid var(--cream-faint);
 }
-.try-part > span {
+.guide-handwritten-heading strong,
+.try-part__copy strong { color: var(--peach); font-weight: inherit; }
+
+.try-part > span:not(.try-part__copy) {
   display: grid;
   flex: none;
   place-items: center;
@@ -2661,6 +2668,7 @@ body {
   transform: rotate(-5deg);
   box-shadow: 0 2px 5px #28243838;
 }
+#p03 .try-part { margin-top: clamp(56px, 7vw, 96px); }
 #interview .try-part { margin-top: 0; margin-bottom: 12px; }
 #p03 .try--sample:has(.guide-tutorial) { --try-tip-gap: clamp(18px, 4vw, 28px); }
 #p03 .guide-tutorial .tip-paper,
@@ -2708,11 +2716,11 @@ body {
 /* 편지팁 튜토리얼: 카드 둘레만 밝게 두고 화면을 어둡게 (클릭은 통과) */
 .guide-spotlight { position: fixed; z-index: 90; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(14, 15, 26, 0.78); animation: guide-dim .6s ease .7s both; }
 @keyframes guide-dim { from { box-shadow: 0 0 0 200vmax rgba(14, 15, 26, 0); } }
-#p01 + #p03 { margin-block-start: clamp(-320px, -35svh, -140px); }
+#p01 + #p03 { margin-block-start: calc(clamp(-240px, -25svh, -80px) + 8px); }
 @media (min-width: 768px) {
-  #p01 + #p03 { margin-block-start: clamp(-320px, -30svh, -140px); }
+  #p01 + #p03 { margin-block-start: calc(clamp(-240px, -22svh, -80px) + 8px); }
 }
-.headline.guide-handwritten-heading { font-family: var(--font-hand), cursive; font-weight: 400; }
+.headline.guide-handwritten-heading { font-family: var(--font-title), cursive; font-weight: 400; }
 .guide-tutorial__prompt { margin: 0; text-align: center; color: var(--cream); font: 400 27px/1.35 var(--font-title), cursive; }
 .guide-tutorial__prompt b { font-weight: inherit; }
 .guide-tutorial__form { display: flex; align-items: center; gap: 8px; }

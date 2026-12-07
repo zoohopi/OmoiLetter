@@ -3,7 +3,6 @@ import Topbar from "@/components/Topbar";
 import Reveal from "@/components/Reveal";
 import TryQuestion from "@/components/TryQuestion";
 import TryGuide from "@/components/TryGuide";
-import WorryCards from "@/components/WorryCards";
 import StoryScroll from "@/components/StoryScroll";
 import InstaPost from "@/components/InstaPost";
 import BookPreview from "@/components/BookPreview";
@@ -71,71 +70,6 @@ export default function Home() {
         {/* 배경을 제거한 책 영상 — 자동 재생 · 반복 재생 */}
         <BookTurn />
 
-        {/* p.02 TARGET */}
-        <section id="p02" className="page">
-          <div className="inner">
-            <Reveal>
-              <h2 className="headline">이번 기념일 선물, 정하셨나요?</h2>
-              <p className="lead">혹시 이런 고민, 하고 계신가요?</p>
-            </Reveal>
-            {/* 고민 카드 — 한 장씩 넘겨 본다 */}
-            <Reveal delay={300}>
-              <WorryCards />
-            </Reveal>
-            <Reveal className="check-result" delay={700}>
-              하나라도 해당된다면, 이미 전할 마음은 충분합니다.
-            </Reveal>
-          </div>
-        </section>
-
-        <section id="p01" className="page hook">
-          <div className="inner">
-            <div className="hook__lines" aria-label="미안해. 사랑해. 고마워.">
-              <p className="hook__line">미안해.</p>
-              <p className="hook__line">사랑해.</p>
-              <p className="hook__line">고마워.</p>
-            </div>
-            <p className="hook__question">
-              늘 마음속에 있는 말인데<br />왜 이렇게 꺼내기 어려울까요.
-            </p>
-          </div>
-        </section>
-
-        {/* p.03 EPIPHANY — 빈 편지지 + 인터뷰 예시 (예전 p.04 TRY와 합침) */}
-        <section id="p03" className="page">
-          <div className="inner">
-            <Reveal className="center">
-              <h2 className="headline guide-handwritten-heading">편지가 막막하다면, 두 가지만 따라오세요</h2>
-            </Reveal>
-            <Reveal delay={200}>
-              <h3 className="try-part"><span>1</span>편지팁</h3>
-              <TryGuide />
-            </Reveal>
-          </div>
-        </section>
-
-        {/* 인터뷰 예시 — 질문 → 답변하기 → 글씨가 편지책에 담기는 모션 (가이드와 분리) */}
-        <section id="interview" className="page">
-          <div className="inner">
-            <h3 className="try-part"><span>2</span>인터뷰</h3>
-            <TryQuestion />
-          </div>
-        </section>
-
-        {/* REVIEW — 가안. 실제 후기가 모이면 이 문구를 실제 후기로 바꿔야 한다 */}
-        <section id="review" className="page">
-          <div className="inner">
-            <Reveal className="center">
-              <p className="eyebrow">REVIEW</p>
-              <h2 className="headline">먼저 마음을 전한 분들의 이야기</h2>
-              <p className="lead">말로는 다 못 한 마음이, 한 권의 책이 되었어요.</p>
-            </Reveal>
-            <Reveal delay={150}>
-              <ProductTabs />
-            </Reveal>
-          </div>
-        </section>
-
         {/* p.09 SHARE — 크기는 8×8 하나. 완성한 편지책을 인스타그램용 사진으로 */}
         <section id="p09" className="page">
           <div className="inner">
@@ -169,6 +103,54 @@ export default function Home() {
                 <span className="spec">무선 제본</span>
                 <span className="spec">인스타그램 4:5 사진</span>
               </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="p01" className="page hook">
+          <div className="inner">
+            <h2 className="headline">내 진심을 멋있게 전하고 싶은데...</h2>
+            <div className="hook__lines" aria-label="고마워. 사랑해.">
+              <p className="hook__line">고마워.</p>
+              <p className="hook__line">사랑해.</p>
+            </div>
+            <p className="hook__question">
+              막상 편지를 써보면<br />매번 같은 말만 떠올라요.<br /><br />어떻게 쓰면<br />내 마음이 조금 더 잘 전해질까요?
+            </p>
+          </div>
+        </section>
+
+        {/* p.03 EPIPHANY — 빈 편지지 + 인터뷰 예시 (예전 p.04 TRY와 합침) */}
+        <section id="p03" className="page">
+          <div className="inner">
+            <Reveal className="center">
+              <h2 className="headline guide-handwritten-heading"><strong>편지 가이드</strong>와 <strong>인터뷰</strong>로,<br />그 사람에게 전하고 싶은 말을 같이 찾아드려요.</h2>
+            </Reveal>
+            <Reveal delay={200}>
+              <h3 className="try-part"><span>1</span><span className="try-part__copy"><strong>편지 가이드</strong>를 따라 한 줄 써볼까요?</span></h3>
+              <TryGuide />
+            </Reveal>
+          </div>
+        </section>
+
+        {/* 인터뷰 예시 — 질문 → 답변하기 → 글씨가 편지책에 담기는 모션 (가이드와 분리) */}
+        <section id="interview" className="page">
+          <div className="inner">
+            <h3 className="try-part"><span>2</span><span className="try-part__copy">막힐 땐 <strong>인터뷰</strong> 한번 해보세요</span></h3>
+            <TryQuestion />
+          </div>
+        </section>
+
+        {/* REVIEW — 가안. 실제 후기가 모이면 이 문구를 실제 후기로 바꿔야 한다 */}
+        <section id="review" className="page">
+          <div className="inner">
+            <Reveal className="center">
+              <p className="eyebrow">REVIEW</p>
+              <h2 className="headline">먼저 마음을 전한 분들의 이야기</h2>
+              <p className="lead">말로는 다 못 한 마음이, 한 권의 책이 되었어요.</p>
+            </Reveal>
+            <Reveal delay={150}>
+              <ProductTabs />
             </Reveal>
           </div>
         </section>

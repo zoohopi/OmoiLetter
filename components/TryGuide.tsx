@@ -7,7 +7,7 @@ import "@/components/letter/tips.css";
 // p.03 — 편지 작성 가이드 (튜토리얼).
 // 화면에 들어오면 카드만 밝게 남기고 주변을 어둡게 한 뒤, 방문자가 'To.' 뒤에 받는 분 이름을 직접 적는다.
 // 이름을 적고 '다음'을 누르면 어둠이 걷히고 → Tip 문장 페이드인 → 이름 앞에 꾸밈말이 한 글자씩 써진다.
-// 다 쓰면 다시 어둡게 하고 '이런 식으로 편지팁으로…' 마무리 안내를 띄운다 ('알겠어요'로 닫기).
+// 다 쓰면 다시 어둡게 하고 마무리 안내를 띄운다 ('알겠어요'로 닫기).
 const PREFIX = "언제나 나를 믿어주는 우리 ";
 const CAPTION_AT = 500;
 const PREFIX_AT = CAPTION_AT + 1300, PREFIX_MS = 110;
@@ -74,7 +74,7 @@ export default function TryGuide() {
                 )}
                 {outro === "on" && (
                   <div className="guide-tutorial__outro" role="status">
-                    <p>이런 식으로 <b>편지팁</b>으로<br />쉽게 쓸 수 있게 도와드려요.</p>
+                    <p>이런 식으로 <b>편지 가이드</b>를 통해<br />작문을 도와드려요.</p>
                     <button type="button" onClick={() => setOutro("closed")}>알겠어요</button>
                   </div>
                 )}
