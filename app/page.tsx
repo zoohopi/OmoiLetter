@@ -33,6 +33,7 @@ export default function Home() {
           {/* 구름 하늘 → 손하트 → 장미 순서로 번갈아 */}
           <div className="hero__media hero__media--rose" aria-hidden="true" />
           <div className="hero__media hero__media--sky" aria-hidden="true" />
+          <span className="closing-wordmark hero__logo" role="img" aria-label="Omoi Letter" />
           <p className="hero__cue" aria-hidden="true">
             <span className="hero__mouse"><i /></span>
             <em>scroll</em>

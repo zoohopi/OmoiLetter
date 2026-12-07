@@ -1580,7 +1580,7 @@ button {
 .hero__media {
   position: absolute;
   inset: 0;
-  background: url("/hero/hero-heart.jpg") center / cover no-repeat;
+  background: url("/hero/hero-heart-clean.png") center / cover no-repeat;
 }
 
 /* 아래쪽은 다음 섹션의 파랑으로 녹아들게 */
@@ -1651,7 +1651,7 @@ button {
 
 /* HERO 두 번째 사진: 2초 뒤 페이드 인 */
 .hero__media--rose {
-  background-image: url("/hero/hero-rose.jpg");
+  background-image: url("/hero/hero-rose-clean.png");
   opacity: 0;
   animation: hero-fade-in 1.6s var(--ease) 2s forwards;
 }
@@ -1695,7 +1695,7 @@ button {
 }
 
 .hero__media--sky {
-  background-image: url("/hero/hero-sky-nadeuri-b-v1.jpg");
+  background-image: url("/hero/hero-sky-original-grain.svg");
   opacity: 0;
   animation: hero-sky 12s var(--ease) infinite;
 }
@@ -2750,7 +2750,7 @@ body {
   display: block;
   height: 100%;
   background: var(--cream-dim);
-  mask: url("/brand/omoi-letter-logo.png") center / contain no-repeat;
+  mask: url("/brand/omoi-main-logo.png?v=258f2f85014e") center / contain no-repeat;
 }
 .footer .closing-wordmark {
   width: min(330px, 100%);
@@ -2770,4 +2770,18 @@ body {
 
 .exit .wordmark small {
   margin-top: calc(21px - clamp(24px, 8vw, 110px));
+}
+
+.hero__logo::before {
+  mask-image: url("/brand/omoi-sub-logo.png");
+}
+.hero__logo {
+  position: absolute;
+  z-index: 1;
+  top: calc(6% - 70px);
+  opacity: 0.9;
+  left: 50%;
+  width: min(936px, 67.68vw);
+  filter: drop-shadow(0 0 14px rgba(246, 201, 165, 0.55));
+  translate: -50% 0;
 }
