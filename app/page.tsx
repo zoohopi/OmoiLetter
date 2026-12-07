@@ -220,7 +220,6 @@ export default function Home() {
       </main>
 
       <footer className="footer">
-        <span className="closing-wordmark" role="img" aria-label="Omoi Letter" />
         말하지 못한 마음을, 한 권의 편지로
       </footer>
     </>
