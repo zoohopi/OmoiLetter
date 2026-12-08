@@ -43,7 +43,7 @@ export default function Topbar() {
       <div className={`progress ${onHero ? "is-hidden" : ""}`} style={{ width: `${progress}%` }} aria-hidden="true" />
       <header className={`topbar ${onHero ? "is-hidden" : ""}`}>
         <a className="topbar__brand" href={`#${PAGES[0].id}`}>
-          <span className="fraunces-wordmark">Omoi Letter</span>
+          <span className="brand-logo" role="img" aria-label="Omoi Letter" />
         </a>
         <AccountLink start />
       </header>

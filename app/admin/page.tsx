@@ -74,7 +74,7 @@ export default function AdminPage() {
     finally { setBusy(false); }
   };
   return <main className="admin-shell"><div className="admin-container">
-    <header className="admin-header"><Link href="/">Omoi Letter <span>ADMIN</span></Link><nav><Link href="/account">내 계정</Link><Link href="/login?next=/admin">관리자 로그인</Link></nav></header>
+    <header className="admin-header"><Link href="/"><span className="brand-logo" role="img" aria-label="Omoi Letter" /> <span>ADMIN</span></Link><nav><Link href="/account">내 계정</Link><Link href="/login?next=/admin">관리자 로그인</Link></nav></header>
     <div className="admin-heading"><div><p className="admin-eyebrow">DAILY PRODUCTION DESK</p><h1>오늘 보낼 마음</h1><p>고객·배송지·제작 파일을 확인하고 발주를 기록하세요.</p></div><button className="admin-button admin-button--light" onClick={() => { setLoading(true); setError(""); void reload().catch(e => setError(e.message)).finally(() => setLoading(false)); }} disabled={loading}>새로고침</button></div>
     <div className="admin-stats">{TABS.map(tab => <button key={tab.id} onClick={() => chooseStage(tab.id)} className={stage === tab.id ? "is-active" : ""}><span>{tab.label}</span><b>{data ? data.counts[tab.id] : "—"}</b></button>)}</div>
     <form className="admin-search" onSubmit={event => { event.preventDefault(); setQuery(search); setOffset(0); setData(null); setLoading(true); setRefresh(n => n + 1); }}><input aria-label="주문 검색" placeholder="주문번호, 고객 이름, 연락처, 받는 분 검색" value={search} maxLength={100} onChange={event => setSearch(event.target.value)} /><button className="admin-button" type="submit">검색</button></form>

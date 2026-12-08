@@ -28,7 +28,7 @@ export default function LoginPage() {
     } catch { setError("로그인에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."); setBusy(""); }
   };
   return <main className="account-shell"><div className="account-login account-card">
-    <Link className="account-brand" href="/">Omoi Letter</Link>
+    <Link className="account-brand" href="/"><span className="brand-logo" role="img" aria-label="Omoi Letter" /></Link>
     <h1>{adminLogin ? "관리자 로그인" : <>당신의 마음을<br />오래 보관할게요.</>}</h1>
     <p>{adminLogin ? "관리자로 등록한 Google 계정을 선택해 주세요." : <>로그인하면 만들던 책을 이어 쓰고,<br />주문과 배송 내역을 확인할 수 있어요.</>}</p>
     {!configured && <p className="account-notice" role="status">로그인 연결을 준비 중이에요. 지금도 책을 만들 수 있고, 작업은 이 기기에 보관돼요.</p>}

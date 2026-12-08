@@ -54,7 +54,7 @@ export default function AccountPage() {
     await openBook(book.id, user.id); router.push(book.status === "submitted" ? "/letter/done" : "/start");
   });
   return <main className="account-shell"><div className="account-container">
-    <header className="account-header"><Link href="/" className="account-brand">Omoi Letter</Link>{data?.isAdmin && <Link href="/admin" className="account-text-link">관리자 페이지 →</Link>}<button className="account-text-link" disabled={busy || saving} onClick={() => void run(async () => { await signOut(); router.replace("/"); })}>로그아웃</button></header>
+    <header className="account-header"><Link href="/" className="account-brand"><span className="brand-logo" role="img" aria-label="Omoi Letter" /></Link>{data?.isAdmin && <Link href="/admin" className="account-text-link">관리자 페이지 →</Link>}<button className="account-text-link" disabled={busy || saving} onClick={() => void run(async () => { await signOut(); router.replace("/"); })}>로그아웃</button></header>
     <p className="account-eyebrow">MY OMOI LETTER</p><h1>{data?.profile?.display_name || "당신"}의 책 보관함</h1>
     <p className="account-intro">쓰고 있던 마음부터, 전해진 책까지.</p>
     <nav className="account-tabs" aria-label="마이페이지"><button className={tab === "books" ? "is-active" : ""} onClick={() => setTab("books")}>내 책</button><button className={tab === "orders" ? "is-active" : ""} onClick={() => setTab("orders")}>주문·배송</button><button className={tab === "profile" ? "is-active" : ""} onClick={() => setTab("profile")}>회원정보·배송지</button></nav>

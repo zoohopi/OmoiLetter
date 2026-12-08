@@ -44,9 +44,7 @@ export default function MakerHeader() {
   return (
     <header className="mk-head">
       <div className="mk-head__row">
-        <Link className="mk-head__brand" href="/">
-          Omoi Letter
-        </Link>
+        <Link className="mk-head__brand" href="/"><span className="brand-logo" role="img" aria-label="Omoi Letter" /></Link>
         {draft && <span className={`mk-saved account-sync-state ${account.saveError ? "is-error" : ""}`} title={account.saveError || undefined}>{account.user ? account.saveConflict ? "이 기기에 저장됨 · 자동 저장 멈춤" : account.saveError ? "계정 저장 실패 · 보관함에서 다시 시도" : account.saving ? "계정에 보관 중…" : draft.cloudSavedAt === draft.updatedAt ? "계정에 저장됨" : "이 기기에 저장됨" : locked ? "확정됨 · 이 기기에 저장됨" : `이 기기에 ${savedLabel(draft.updatedAt, now)}`}</span>}
         <AccountLink />
       </div>

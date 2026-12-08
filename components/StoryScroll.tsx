@@ -96,7 +96,7 @@ export default function StoryScroll() {
           <h2 id="story-letter-title" className={styles.srOnly}>오모이레터를 만든 이유</h2>
           <Image
             className={styles.image}
-            src="/handwriting/story-letter-final.png"
+            src="/handwriting/story-letter-final.webp"
             alt=""
             width={826}
             height={IMAGE_HEIGHT}
