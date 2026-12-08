@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nanum_Pen_Script, Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
-import localFont from "next/font/local";
+import "./fonts/sliced-fonts.css";
 import "./globals.css";
 import "./account.css";
 import AccountProvider from "@/components/account/AccountProvider";
@@ -12,26 +12,9 @@ const fredoka = Fredoka({
   weight: ["600", "700"],
 });
 
-// 한글 본문: Pretendard (app/fonts, 가변 글꼴)
-const pretendard = localFont({
-  src: "./fonts/PretendardVariable.woff2",
-  variable: "--font-body",
-  weight: "45 920",
-});
-
-// 제목·버튼·슬로건: 교보 손글씨 2025 (app/fonts). 굵기는 하나뿐이라 400으로만 쓴다
-const kyobo = localFont({
-  src: "./fonts/KyoboHandwriting2025lyb.ttf",
-  variable: "--font-title",
-  weight: "400",
-});
-
-// 로고 전용: 학교안심 나들이 TTF B
-const brandLogo = localFont({
-  src: "./fonts/HakgyoansimNadeuri-B.ttf",
-  variable: "--font-logo",
-  weight: "700",
-});
+// 한글 본문 Pretendard · 제목 교보손글씨 2025 · 로고 학교안심 나들이 B 는
+// 글자 범위별 조각(public/fonts)으로 나눠 두고, 화면에 나온 글자가 든 조각만 받는다.
+// --font-body / --font-title / --font-logo 는 app/fonts/sliced-fonts.css 의 :root 에서 정한다.
 
 // 편지지 위 손글씨
 const pen = Nanum_Pen_Script({
@@ -66,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${fredoka.variable} ${kyobo.variable} ${brandLogo.variable} ${pretendard.variable} ${pen.variable} ${serifKr.variable} ${sansKr.variable}`}
+      className={`${fredoka.variable} ${pen.variable} ${serifKr.variable} ${sansKr.variable}`}
     >
       <body>
         <AccountProvider>{children}</AccountProvider>
