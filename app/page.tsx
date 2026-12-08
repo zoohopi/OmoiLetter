@@ -1,3 +1,4 @@
+import BusinessFooter from "@/components/BusinessFooter";
 import Link from "next/link";
 import Topbar from "@/components/Topbar";
 import Reveal from "@/components/Reveal";
@@ -201,9 +202,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="footer">
-        말하지 못한 마음을, 한 권의 편지로
-      </footer>
+      <BusinessFooter />
     </>
   );
 }
