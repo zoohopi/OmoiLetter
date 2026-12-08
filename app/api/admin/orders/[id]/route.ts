@@ -19,7 +19,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (!input.success) throw new AdminError("입력 내용을 확인해 주세요.", 400);
     const a = input.data;
     const { data, error } = await db.rpc("admin_update_order", { p_order_id: id, p_revision: a.revision, p_action: a.action, p_note: a.note, p_carrier: a.carrier, p_tracking: a.tracking });
-    if (error) throw new AdminError(error.code === "40001" ? "다른 화면에서 주문이 변경되었어요. 새로고침 후 확인해 주세요." : "처리할 수 없는 상태이거나 송장 정보가 올바르지 않아요.", error.code === "40001" ? 409 : 400);
+    if (error) throw new AdminError(error.code === "PT409" ? "다른 화면에서 주문이 변경되었어요. 새로고침 후 확인해 주세요." : "처리할 수 없는 상태이거나 송장 정보가 올바르지 않아요.", error.code === "PT409" ? 409 : 400);
     return adminJson({ revision: data });
   } catch (e) { return adminFailure(e); }
 }

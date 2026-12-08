@@ -9,7 +9,7 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));alter table storage.objects enable row level security;
  create function storage.foldername(text) returns text[] language sql immutable as $$select (string_to_array($1,'/'))[1:array_length(string_to_array($1,'/'),1)-1]$$;
  grant usage on schema public,auth,storage to authenticated,anon;grant all on storage.objects to authenticated;`);
- for(const file of ['202611040001_members_books_orders.sql','202611040002_admin_fulfillment.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
+ for(const file of ['202611040001_members_books_orders.sql','202611040002_admin_fulfillment.sql','202612080001_conflict_errcode.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
  const customer='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',admin='33333333-3333-4333-8333-333333333333',book='44444444-4444-4444-8444-444444444444';
  await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'customer@test.invalid','{\"name\":\"고객\"}'),($2,'other@test.invalid','{\"is_admin\":true}'),($3,'admin@test.invalid','{}')",[customer,other,admin]);
  const as=async(id)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')};
@@ -38,7 +38,7 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  assert.equal((await db.query('select count(*) n from public.order_admin_events')).rows[0].n,1);
  assert.equal((await db.query("select public.admin_update_order($1,0,'mark_ordered','인쇄소 A / 발주 001') revision",[order])).rows[0].revision,1);
  assert.equal((await db.query("select public.admin_order_list('progress','',0) data")).rows[0].data.counts.progress,1);
- await fails("select public.admin_update_order($1,0,'mark_ordered')",[order],'40001');
+ await fails("select public.admin_update_order($1,0,'mark_ordered')",[order],'PT409');
  await fails("select public.admin_update_order($1,1,'mark_shipped','','','')",[order],'22023');
  assert.equal((await db.query("select public.admin_update_order($1,1,'mark_shipped','','CJ대한통운','1234567890') revision",[order])).rows[0].revision,2);
  await as(customer);assert.equal((await db.query('select * from public.orders')).rows[0].status,'shipped');assert.equal((await db.query('select * from public.shipments')).rows[0].tracking_number,'1234567890');

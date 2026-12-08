@@ -19,6 +19,7 @@ test('member isolation, revisions, immutable orders and private photos',async()=
  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/202611130001_delete_saved_books.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/202611240001_unlimited_book_photos.sql'),'utf8'));
 await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/202611270001_text_cover_order.sql'),'utf8'));
+await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/202612080001_conflict_errcode.sql'),'utf8'));
  const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',book='33333333-3333-4333-8333-333333333333';
  await db.query(`insert into auth.users(id) values($1),($2)`,[a,b]);
  const as=async(id)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')};
@@ -32,7 +33,7 @@ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/202611
  assert.equal((await save(0)).rows[0].revision,1);
  assert.equal((await db.query('select * from public.profiles')).rows.length,1);
  await fails('update public.books set title=$1',['hacked'],'42501');
- await fails('select public.save_my_book($1,0,$2::jsonb,$3::jsonb)',[book,JSON.stringify({...draft,recipientName:'old'}),JSON.stringify(assets)],'40001');
+ await fails('select public.save_my_book($1,0,$2::jsonb,$3::jsonb)',[book,JSON.stringify({...draft,recipientName:'old'}),JSON.stringify(assets)],'PT409');
  await as(b);
  for(const table of ['books','book_assets','orders','shipments'])assert.equal((await db.query(`select * from public.${table}`)).rows.length,0);
  assert.equal((await db.query('select * from storage.objects')).rows.length,0);

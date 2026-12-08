@@ -42,7 +42,7 @@ export async function saveBook(draft: Draft, userId: string) {
   if (hasSaveConflict(userId, { ...draft, cloudId: id })) return null;
   const { data: revision, error } = await db.rpc("save_my_book", { p_id: id, p_expected_revision: expectedRevision, p_draft: payload, p_assets: assets }).retry(false);
   if (error) {
-    if (error.code === "40001") {
+    if (error.code === "PT409" || error.code === "40001") {
       rememberSaveConflict(userId, id, expectedRevision);
       return null;
     }
