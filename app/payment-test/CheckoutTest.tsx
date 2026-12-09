@@ -11,6 +11,10 @@ type Widget = {
   setAmount: (amount: {currency: "KRW"; value: number}) => Promise<void>;
   renderPaymentMethods: (options: {selector: string; variantKey: string}) => Promise<unknown>;
   renderAgreement: (options: {selector: string; variantKey: string}) => Promise<unknown>;
+  renderPaymentWindow?: (options: { orderName: string }) => Promise<{
+    on: (event: "paymentRequest" | "cancel", handler: () => void) => void;
+    destroy: () => void;
+  }>;
   requestPayment: (options: PaymentOptions) => Promise<void>;
 };
 type PaymentOptions = {orderId: string; orderName: string; successUrl: string; failUrl: string};
@@ -24,6 +28,13 @@ type TossFactory = (key: string) => {
   };
 };
 
+function errorDetail(cause: unknown) {
+  if (!cause || typeof cause !== "object") return "";
+  const code = "code" in cause && typeof cause.code === "string" ? cause.code : "";
+  const message = "message" in cause && typeof cause.message === "string" ? cause.message : "";
+  return [code, message].filter(Boolean).join(" · ").replace(/(?:test|live)_[a-z]+_[A-Za-z0-9_-]+/gi, "[키]").slice(0, 240);
+}
+
 const won = (value: number) => value.toLocaleString("ko-KR") + "원";
 
 export default function CheckoutTest({ bookId, addressId, initialBinding, resumed }: { bookId: string; addressId?: string; initialBinding: Binding; resumed: boolean }) {
@@ -34,6 +45,7 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
   const [error, setError] = useState("");
 
   const widgetRef = useRef<{ orderId: string; widget: Widget } | null>(null);
+  const [windowFallback, setWindowFallback] = useState(false);
   const [widgetOrder, setWidgetOrder] = useState("");
   useEffect(() => {
     if (!ready || !quote?.widget) return;
@@ -43,8 +55,9 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
     let active = true;
     async function render(factory: TossFactory) {
       let stage = "결제 금액 설정";
+      let widget: Widget | undefined;
       try {
-        const widget = factory(current.clientKey).widgets({ customerKey: current.customerKey });
+        widget = factory(current.clientKey).widgets({ customerKey: current.customerKey });
         await widget.setAmount({ currency: "KRW", value: current.total });
         if (!active) return;
         stage = "결제수단 불러오기";
@@ -57,9 +70,13 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
         setWidgetOrder(current.orderId);
       } catch (cause) {
         if (!active) return;
-        const code = cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string"
-          && /^[A-Z0-9_]+$/.test(cause.code) ? " (" + cause.code + ")" : "";
-        setError(stage + " 중 토스페이먼츠 오류가 발생했어요." + code);
+        if (stage === "결제수단 불러오기" && widget?.renderPaymentWindow) {
+          widgetRef.current = { orderId: current.orderId, widget };
+          setWindowFallback(true);
+          setWidgetOrder(current.orderId);
+        } else {
+          setError(stage + " 오류 · " + errorDetail(cause));
+        }
       }
     }
     void render(toss);
@@ -76,6 +93,7 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
+      setWindowFallback(false);
       setQuote(data);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "금액을 확인하지 못했어요.");
@@ -87,6 +105,7 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
     if (!toss) return;
     setBusy(true);
     setError("");
+    let windowOpened = false;
     try {
       const options = {
         orderId: quote.orderId,
@@ -95,15 +114,28 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
         failUrl: new URL("/payment-test?result=cancelled&bookId=" + encodeURIComponent(bookId), location.origin).href,
       };
       if (quote.widget) {
-        if (widgetRef.current?.orderId === quote.orderId) await widgetRef.current.widget.requestPayment(options);
+        const instance = widgetRef.current;
+        if (instance?.orderId !== quote.orderId) return;
+        if (windowFallback && instance.widget.renderPaymentWindow) {
+          const panel = await instance.widget.renderPaymentWindow({ orderName: options.orderName });
+          panel.on("cancel", () => { panel.destroy(); setBusy(false); });
+          panel.on("paymentRequest", () => {
+            void instance.widget.requestPayment(options).catch(cause => {
+              panel.destroy(); setBusy(false); setError("토스 결제 요청 오류 · " + errorDetail(cause));
+            });
+          });
+          windowOpened = true;
+        } else {
+          await instance.widget.requestPayment(options);
+        }
       } else {
         await toss(quote.clientKey).payment({ customerKey: quote.customerKey }).requestPayment({
           ...options, method: "CARD", amount: { currency: "KRW", value: quote.total },
         });
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "결제창을 완료하지 못했어요. 다시 시도해 주세요.");
-    } finally { setBusy(false); }
+      setError("토스 결제창 오류 · " + errorDetail(cause));
+    } finally { if (!windowOpened) setBusy(false); }
   }
 
   return <section className={"account-card account-form " + styles.sheet}>

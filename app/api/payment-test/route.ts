@@ -19,8 +19,8 @@ function canReview(userId: string) {
 }
 
 function keys() {
-  const client = process.env.TOSS_TEST_CLIENT_KEY;
-  const secret = process.env.TOSS_TEST_SECRET_KEY;
+  const client = process.env.TOSS_TEST_CLIENT_KEY?.trim();
+  const secret = process.env.TOSS_TEST_SECRET_KEY?.trim();
   if (!client || !secret) return null;
   const widget = client.startsWith("test_gck_") && secret.startsWith("test_gsk_");
   const card = client.startsWith("test_ck_") && secret.startsWith("test_sk_");
