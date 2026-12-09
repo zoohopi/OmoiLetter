@@ -14,6 +14,7 @@ export default function BusinessFooter() {
     <p><Link href="/purchase-guide">가격·배송·취소 및 환불 안내</Link></p>
     <address style={{ fontStyle: "normal" }}>
       {info.map(([label, value]) => value && <div key={label}>{label} {value}</div>)}
+      <div>대표전화 <a href="tel:050848043905">0508-4804-3905</a></div>
       <div>고객 문의 <a href={`mailto:${email}`}>{email}</a></div>
       {notice && <div>통신판매업 신고번호 {notice}</div>}
     </address>
