@@ -6,7 +6,7 @@ import styles from "./CheckoutTest.module.css";
 import { useEffect, useRef, useState } from "react";
 import { COVER_PRICES, type Binding, type priceBook } from "@/lib/account/payment-pricing";
 
-type Quote = ReturnType<typeof priceBook> & { orderId: string; clientKey: string; widget: boolean };
+type Quote = ReturnType<typeof priceBook> & { orderId: string; customerKey: string; clientKey: string; widget: boolean };
 type Widget = {
   setAmount: (amount: {currency: "KRW"; value: number}) => Promise<void>;
   renderPaymentMethods: (options: {selector: string; variantKey: string}) => Promise<unknown>;
@@ -42,19 +42,24 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
     const current = quote;
     let active = true;
     async function render(factory: TossFactory) {
+      let stage = "결제 금액 설정";
       try {
-        const widget = factory(current.clientKey).widgets({ customerKey: "ANONYMOUS" });
+        const widget = factory(current.clientKey).widgets({ customerKey: current.customerKey });
         await widget.setAmount({ currency: "KRW", value: current.total });
         if (!active) return;
-        await Promise.all([
-          widget.renderPaymentMethods({ selector: "#methods-" + current.orderId, variantKey: "DEFAULT" }),
-          widget.renderAgreement({ selector: "#agreement-" + current.orderId, variantKey: "AGREEMENT" }),
-        ]);
+        stage = "결제수단 불러오기";
+        await widget.renderPaymentMethods({ selector: "#methods-" + current.orderId, variantKey: "DEFAULT" });
+        if (!active) return;
+        stage = "결제 약관 불러오기";
+        await widget.renderAgreement({ selector: "#agreement-" + current.orderId, variantKey: "AGREEMENT" });
         if (!active) return;
         widgetRef.current = { orderId: current.orderId, widget };
         setWidgetOrder(current.orderId);
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "토스 결제수단을 불러오지 못했어요.");
+        if (!active) return;
+        const code = cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string"
+          && /^[A-Z0-9_]+$/.test(cause.code) ? " (" + cause.code + ")" : "";
+        setError(stage + " 중 토스페이먼츠 오류가 발생했어요." + code);
       }
     }
     void render(toss);
@@ -92,7 +97,7 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
       if (quote.widget) {
         if (widgetRef.current?.orderId === quote.orderId) await widgetRef.current.widget.requestPayment(options);
       } else {
-        await toss(quote.clientKey).payment({ customerKey: "ANONYMOUS" }).requestPayment({
+        await toss(quote.clientKey).payment({ customerKey: quote.customerKey }).requestPayment({
           ...options, method: "CARD", amount: { currency: "KRW", value: quote.total },
         });
       }

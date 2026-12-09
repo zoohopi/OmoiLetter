@@ -56,7 +56,8 @@ export async function POST(request: NextRequest) {
   }
   const price = priceBook(input.data.binding, photoPages);
   const orderId = randomUUID();
-  const response = NextResponse.json({ ...price, orderId, clientKey: config.client, widget: config.widget }, { headers });
+  const customerKey = createHmac("sha256", config.secret).update("review-customer:" + user.id).digest("hex");
+  const response = NextResponse.json({ ...price, orderId, customerKey, clientKey: config.client, widget: config.widget }, { headers });
   const payload = Buffer.from(JSON.stringify({ userId: user.id, amount: price.total })).toString("base64url");
   response.cookies.set("omoi-test-" + orderId, payload + "." + sign(config.secret, orderId, payload), {
     httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/api/payment-test", maxAge: 600,
