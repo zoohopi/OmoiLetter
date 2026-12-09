@@ -1,0 +1,127 @@
+.scope {
+  --panel-bg: #f7f7fa;
+  --panel-surface: #fff;
+  --panel-inset: #f8f7fa;
+  --panel-text: #393445;
+  --panel-muted: #77717f;
+  --panel-secondary: #87808d;
+  --panel-border: #e2dee7;
+  --panel-control-border: #dedbe3;
+  --panel-button-border: #ddd5e2;
+  --panel-primary: #695974;
+  --panel-focus: #4067a0;
+  --panel-selected: #f5f8fd;
+  --panel-notice: #edf3fc;
+  --panel-error: #943e43;
+  --panel-error-bg: #fff0ee;
+  --panel-error-border: #ed817e66;
+  --panel-font: var(--font-body), sans-serif;
+}
+
+.scope :global(.account-shell) {
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  font-family: var(--panel-font);
+}
+
+.scope :global(.account-shell h1) {
+  font-family: var(--font-title), var(--font-body), sans-serif;
+  font-size: 34px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: -.04em;
+}
+
+.scope :global(.account-card) {
+  background: var(--panel-surface);
+  border-color: var(--panel-border);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.scope :global(.account-header),
+.scope :global(.account-eyebrow) {
+  color: var(--panel-primary);
+}
+
+.scope :global(.account-tabs),
+.scope :global(.account-address) {
+  border-color: var(--panel-border);
+}
+
+.scope :global(.account-tabs button) {
+  color: var(--panel-muted);
+  background: var(--panel-surface);
+  font: 400 14px var(--panel-font);
+}
+
+.scope :global(.account-tabs button.is-active) {
+  background: var(--panel-selected);
+  border-color: var(--panel-focus);
+  color: var(--panel-focus);
+}
+
+.scope :global(.account-intro),
+.scope :global(.account-form label) {
+  color: var(--panel-muted);
+}
+
+.scope :global(.account-fine),
+.scope :global(.account-empty) {
+  color: var(--panel-secondary);
+  opacity: 1;
+}
+
+.scope :global(.account-button) {
+  color: var(--panel-surface);
+  border-color: var(--panel-primary);
+  background: var(--panel-primary);
+  border-radius: 7px;
+  font: 500 13px var(--panel-font);
+}
+
+.scope :global(.account-button--outline),
+.scope :global(.account-button--white) {
+  color: var(--panel-primary);
+  border-color: var(--panel-button-border);
+  background: var(--panel-surface);
+}
+
+.scope :global(.account-form) :is(input, select, textarea) {
+  color: var(--panel-text);
+  background: var(--panel-surface);
+  border-color: var(--panel-control-border);
+  border-radius: 7px;
+  font-family: var(--panel-font);
+}
+
+.scope :global(.account-notice) {
+  color: var(--panel-focus);
+  background: var(--panel-notice);
+  border: 0;
+}
+
+.scope :global(.account-error) {
+  color: var(--panel-error);
+  background: var(--panel-error-bg);
+  border-color: var(--panel-error-border);
+}
+
+.scope :global(.account-book-delete) {
+  color: var(--panel-error);
+}
+
+.scope :global(.account-book-delete:hover:enabled) {
+  background: var(--panel-error-bg);
+}
+
+.scope :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--panel-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .scope :global(.account-shell h1) {
+    font-size: 29px;
+  }
+}

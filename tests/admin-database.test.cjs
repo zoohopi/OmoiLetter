@@ -9,7 +9,7 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));alter table storage.objects enable row level security;
  create function storage.foldername(text) returns text[] language sql immutable as $$select (string_to_array($1,'/'))[1:array_length(string_to_array($1,'/'),1)-1]$$;
  grant usage on schema public,auth,storage to authenticated,anon;grant all on storage.objects to authenticated;`);
- for(const file of ['202611040001_members_books_orders.sql','202611040002_admin_fulfillment.sql','202612080001_conflict_errcode.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
+ for(const file of ['202611040001_members_books_orders.sql','202611040002_admin_fulfillment.sql','202611240001_unlimited_book_photos.sql','202612080001_conflict_errcode.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
  const customer='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',admin='33333333-3333-4333-8333-333333333333',book='44444444-4444-4444-8444-444444444444';
  await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'customer@test.invalid','{\"name\":\"고객\"}'),($2,'other@test.invalid','{\"is_admin\":true}'),($3,'admin@test.invalid','{}')",[customer,other,admin]);
  const as=async(id)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')};
@@ -47,6 +47,47 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  await as(admin);await db.query("select public.admin_update_order($1,2,'mark_delivered')",[order]);
  assert.equal((await db.query("select public.admin_order_list('done','',0) data")).rows[0].data.counts.done,1);
  assert.equal((await db.query('select count(*) n from public.order_admin_events')).rows[0].n,4);
+ // Install the checkout migrations after a historical free order already exists.
+ await db.exec('reset role; create role service_role; grant usage on schema public to service_role');
+ for (const file of ['202611270001_text_cover_order.sql','202612090001_prepare_paid_orders.sql','202612090002_review_checkout.sql']) {
+   await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
+ }
+ const reviewer='50f11aaa-1524-4dcb-a2d7-eb2bc938a4c6', reviewBook='55555555-5555-4555-8555-555555555555';
+ await db.query("insert into auth.users(id,email) values($1,'review@test.invalid')",[reviewer]);
+ const prepare="select public.prepare_review_checkout($1,$2,'hardcover') as checkout";
+ const confirm="select public.record_toss_order_payment($1,$2,$3,$4) as saved";
+ await as(customer); await fails(prepare,[book,address],'42501');
+ await as(reviewer);
+ const pathToPhoto=reviewer+'/'+reviewBook+'/photo';
+ await db.query("insert into storage.objects(bucket_id,name) values('book-photos',$1)",[pathToPhoto]);
+ const reviewDraft={...draft,bookPhotos:Array.from({length:31},(_,i)=>({id:'p'+i,photoId:'image'}))};
+ await db.query('select public.save_my_book($1,0,$2::jsonb,$3::jsonb)',[reviewBook,JSON.stringify(reviewDraft),JSON.stringify({image:{path:pathToPhoto,mime:'image/jpeg',size:100}})]);
+ const destination=(await db.query("insert into public.addresses(user_id,label,recipient_name,phone,postal_code,address1) values($1,'집','심사','01012345678','12345','서울 테스트 주소') returning id",[reviewer])).rows[0].id;
+ await fails('select public.request_book_order($1,$2)',[reviewBook,destination],'42501');
+ await fails(prepare,[reviewBook,address],'22023');
+ const checkout=(await db.query(prepare,[reviewBook,destination])).rows[0].checkout;
+ assert.deepEqual(checkout,{orderId:checkout.orderId,amount:57000,photoPages:31});
+ assert.deepEqual((await db.query(prepare,[reviewBook,destination])).rows[0].checkout,checkout);
+ await fails(confirm,[checkout.orderId,reviewer,57000,'test-payment'],'42501');
+ await as(admin);
+ const queue=async()=>(await db.query("select public.admin_order_list('todo','',0) as data")).rows[0].data;
+ assert.equal((await queue()).counts.todo,0);
+ await fails("select public.admin_update_order($1,0,'mark_ordered')",[checkout.orderId],'22023');
+ await db.exec('reset role; set role service_role');
+ const recordPayment=async(amount,key)=>(await db.query(confirm,[checkout.orderId,reviewer,amount,key])).rows[0].saved;
+ assert.equal(await recordPayment(49000,'test-payment'),false);
+ assert.equal(await recordPayment(57000,'test-payment'),true);
+ assert.equal(await recordPayment(57000,'test-payment'),true);
+ assert.equal(await recordPayment(57000,'other-payment'),false);
+ await as(admin);
+ const paid=await queue();
+ assert.equal(paid.counts.todo,1); assert.equal(paid.orders.length,1);
+ assert.equal(paid.orders[0].payment_mode,'toss_test');
+ const placed=(await db.query('select public.admin_order_detail($1) as data',[checkout.orderId])).rows[0].data.order;
+ assert.equal(placed.status,'paid'); assert.equal(placed.book_snapshot.assets[0].object_path,pathToPhoto);
+ assert.equal(placed.shipping_address.address1,'서울 테스트 주소'); assert.equal(placed.payment_binding,'hardcover');
+ await db.query("select public.admin_update_order($1,$2,'mark_ordered')",[placed.id,placed.admin_revision]);
+ assert.equal((await queue()).counts.todo,0);
  await db.exec('reset role');await db.query('update public.admin_members set enabled=false where user_id=$1',[admin]);await as(admin);
  await fails('select public.admin_order_detail($1)',[order],'42501');
  console.log('Verified: admin-only access, no self-promotion, private order photos/PDFs, queue transitions, stale-action guard, required tracking, audit and revoked-admin denial.');

@@ -26,8 +26,8 @@ type TossFactory = (key: string) => {
 
 const won = (value: number) => value.toLocaleString("ko-KR") + "원";
 
-export default function CheckoutTest({ bookId }: { bookId: string }) {
-  const [binding, setBinding] = useState<Binding>("hardcover");
+export default function CheckoutTest({ bookId, addressId, initialBinding, resumed }: { bookId: string; addressId?: string; initialBinding: Binding; resumed: boolean }) {
+  const [binding, setBinding] = useState<Binding>(initialBinding);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
     try {
       const response = await fetch("/api/payment-test", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId, binding }),
+        body: JSON.stringify({ bookId, binding, addressId }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -92,7 +92,7 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
         orderId: quote.orderId,
         orderName: "오모이레터 편지책 테스트",
         successUrl: new URL("/api/payment-test", location.origin).href,
-        failUrl: new URL("/payment-test?result=cancelled", location.origin).href,
+        failUrl: new URL("/payment-test?result=cancelled&bookId=" + encodeURIComponent(bookId), location.origin).href,
       };
       if (quote.widget) {
         if (widgetRef.current?.orderId === quote.orderId) await widgetRef.current.widget.requestPayment(options);
@@ -110,7 +110,7 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
     <Script src="https://js.tosspayments.com/v2/standard" onReady={() => setReady(true)}
       onError={() => setError("토스 결제창을 불러오지 못했어요.")} />
     <label>제본 방식
-      <select value={binding} disabled={busy} onChange={event => {
+      <select value={binding} disabled={busy || !!quote || resumed} onChange={event => {
         setBinding(event.target.value === "hardcover" ? "hardcover" : "softcover");
         setQuote(null);
         setError("");
@@ -119,6 +119,7 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
         <option value="softcover">소프트커버 · {won(COVER_PRICES.softcover)}</option>
       </select>
     </label>
+    {!quote && addressId && <p className="account-fine">주문 정보를 확정하면 선택한 제본과 배송지로 결제를 이어갑니다.</p>}
     {quote && <dl className={styles.summary} aria-label="주문 금액">
       <div><dt>사진 페이지</dt><dd>{quote.photoPages}페이지</dd></div>
       <div><dt>편지책 기본가</dt><dd>{won(quote.coverPrice)}</dd></div>
@@ -130,10 +131,10 @@ export default function CheckoutTest({ bookId }: { bookId: string }) {
       <div id={"methods-" + quote.orderId} />
       <div id={"agreement-" + quote.orderId} />
     </div>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="account-error">{error}</p>}
     {quote
-      ? <button className={styles.payment} disabled={busy || !ready || (quote.widget && widgetOrder !== quote.orderId)} onClick={() => void pay(quote)}>토스 테스트 결제</button>
-      : <button className="account-button" disabled={busy} onClick={() => void getQuote()}>결제 금액 확인</button>}
+      ? <button className={`account-button ${styles.payment}`} disabled={busy || !ready || (quote.widget && widgetOrder !== quote.orderId)} onClick={() => void pay(quote)}>{won(quote.total)} {addressId ? "테스트 결제 · 제작 요청" : "토스 테스트 결제"}</button>
+      : <button className="account-button" disabled={busy} onClick={() => void getQuote()}>{addressId ? "주문 정보 확정 · 금액 확인" : "결제 금액 확인"}</button>}
     <p className={styles.policy}>실제 판매 시 결제 완료일부터 받으실 때까지 최대 7일이 걸려요. <Link href="/purchase-guide">배송·취소 및 환불 안내</Link></p>
   </section>;
 }

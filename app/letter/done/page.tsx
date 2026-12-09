@@ -44,13 +44,13 @@ export default function DonePage() {
           <b>주문 전 꼭 확인해 주세요.</b>
           <ol style={{ margin: "16px 0 0", padding: 0, listStyle: "none", color: "var(--cream-dim)", lineHeight: 1.8 }}>
             <li>1. 사진과 글을 꼼꼼히 확인해 주세요. 주문 후에는 수정할 수 없습니다.</li>
-            <li style={{ marginTop: 12 }}>2. 지금은 무료 테스트 기간입니다. 결제 없이 접수되며, 제작·배송 일정은 별도로 안내해 드립니다.</li>
+            <li style={{ marginTop: 12 }}>2. 심사용 주문은 보관함에서 배송지를 확인하고 토스 테스트 결제를 완료하면 접수됩니다.</li>
             <li style={{ marginTop: 12 }}>3. 책을 받으신 후 문제가 있다면 연락해 주세요. 확인 후 해결을 도와드리겠습니다.</li>
           </ol>
         </div>
 
         <div className="actions" style={{ justifyContent: "center" }}>
-          <Link className="btn btn--small done-order" href="/account">무료 테스트 주문하기</Link>
+          <Link className="btn btn--small done-order" href="/account">책 보관함으로</Link>
           <Link className="btn btn--small" href="/letter/share">
             인스타그램용 사진 받기
           </Link>

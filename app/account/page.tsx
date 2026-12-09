@@ -1,4 +1,5 @@
 "use client";
+import { REVIEW_USER_ID } from "@/lib/account/review";
 import PostcodeFields from "@/components/PostcodeFields";
 import Link from "next/link";
 import BookPage from "@/components/letter/BookPage";
@@ -39,7 +40,11 @@ export default function AccountPage() {
     if (!loading && !user) router.replace("/login");
     if (!user) return;
     let alive = true;
-    request("/api/account").then(data => { if (alive) { setRecord({ owner: user.id, data }); setGuest(!!getGuestDraft()); } }).catch(e => alive && setError(e.message));
+    request("/api/account").then(data => { if (alive) { setRecord({ owner: user.id, data }); setGuest(!!getGuestDraft());
+      const requested = new URLSearchParams(window.location.search).get("orderBook");
+      if (user.id === REVIEW_USER_ID && requested && data.books.some((book: Book) => book.id === requested && book.status === "submitted")) {
+        setOrderBook(requested); setTab("orders");
+      } } }).catch(e => alive && setError(e.message));
     return () => { alive = false; };
   }, [user, loading, router]);
   const run = async (job: () => Promise<void>) => {
@@ -60,11 +65,11 @@ export default function AccountPage() {
     <nav className="account-tabs" aria-label="마이페이지"><button className={tab === "books" ? "is-active" : ""} onClick={() => setTab("books")}>내 책</button><button className={tab === "orders" ? "is-active" : ""} onClick={() => setTab("orders")}>주문·배송</button><button className={tab === "profile" ? "is-active" : ""} onClick={() => setTab("profile")}>회원정보·배송지</button></nav>
     {error && <p role="alert" className="account-error">{error}</p>}{saveError && <div role="alert" className="account-error"><p>{saveError}</p>{saveConflict && <button className="account-button account-button--outline" onClick={() => { copyCurrentDraft(); setMessage("현재 작업을 새 책으로 보관하고 있어요. 기존 최신 책도 그대로 남아요."); }}>현재 작업을 새 책으로 보관</button>}</div>}{message && <p role="status" className="account-notice">{message}</p>}
     {tab === "books" && <>
-      {draft && <section className="account-card account-current"><div style={{ width: 140, maxWidth: "40%", flexShrink: 0 }}><ScaledPage><BookPage {...photoEditorProps(draft, "cover", null, () => {}, false)} page={{ kind: "cover", photoId: draft.coverPhotoId }} design={draft.design} size={draft.bookSize} recipientName={draft.recipientName} coverType={draft.coverType} coverTitle={draft.coverTitle} anniversaryDate={draft.anniversaryDate} /></ScaledPage></div><div><h2>{draft.status === "submitted" ? "방금 완성한 책" : "지금 작업 중인 책"}</h2><p>{draft.recipientName || "나의 편지책"}</p><p className="account-fine" role="status">{saveConflict ? "이 기기에 저장됨 · 자동 저장 멈춤" : saving ? "사진과 책을 보관하는 중…" : draft.cloudSavedAt === draft.updatedAt ? "계정에 저장됨" : "이 기기에 저장됨 · 계정에 보관 대기"}</p></div><div className="account-actions"><button className="account-button account-button--white" disabled={busy || saving} onClick={() => { reopenDraft(); router.push("/letter/preview"); }}>책 확인하기</button>{draft.status === "submitted" ? <button className="account-button" disabled={busy || saving} onClick={() => void run(async () => {
+      {draft && <section className="account-card account-current"><div style={{ width: 140, maxWidth: "40%", flexShrink: 0 }}><ScaledPage><BookPage {...photoEditorProps(draft, "cover", null, () => {}, false)} page={{ kind: "cover", photoId: draft.coverPhotoId }} design={draft.design} size={draft.bookSize} recipientName={draft.recipientName} coverType={draft.coverType} coverTitle={draft.coverTitle} anniversaryDate={draft.anniversaryDate} /></ScaledPage></div><div><h2>{draft.status === "submitted" ? "방금 완성한 책" : "지금 작업 중인 책"}</h2><p>{draft.recipientName || "나의 편지책"}</p><p className="account-fine" role="status">{saveConflict ? "이 기기에 저장됨 · 자동 저장 멈춤" : saving ? "사진과 책을 보관하는 중…" : draft.cloudSavedAt === draft.updatedAt ? "계정에 저장됨" : "이 기기에 저장됨 · 계정에 보관 대기"}</p></div><div className="account-actions"><button className="account-button account-button--white" disabled={busy || saving} onClick={() => { reopenDraft(); router.push("/letter/preview"); }}>책 확인하기</button>{draft.status === "submitted" && user.id === REVIEW_USER_ID ? <button className="account-button" disabled={busy || saving} onClick={() => void run(async () => {
         const id = await saveNow();
         if (!id) throw new Error("책을 저장하지 못했어요. 다시 시도해 주세요.");
-        await reload(); setOrderBook(id); setTab("orders");
-      })}>무료 테스트 주문하기</button> : <button className="account-button account-button--outline" disabled={busy || saving} onClick={() => void run(save)}>지금 보관하기</button>}</div></section>}
+        await reload(); router.push("/payment-test?bookId=" + id);
+      })}>테스트 결제 · 주문하기</button> : <button className="account-button account-button--outline" disabled={busy || saving} onClick={() => void run(save)}>지금 보관하기</button>}</div></section>}
       {guest && <section className="account-card"><h2>로그인 전에 만들던 책이 있나요?</h2><p>이 기기에 있는 책을 내 계정으로 가져올 수 있어요.</p><button className="account-button account-button--outline" disabled={busy || saving} onClick={() => void run(async () => {
         if (draft && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("현재 책을 먼저 보관해 주세요.");
         await importGuestDraft(user.id); setMessage("책을 가져왔어요. 사진과 원고를 계정에 보관하고 있어요.");
@@ -80,7 +85,7 @@ export default function AccountPage() {
           if (draft?.cloudId === book.id) await discardDraft();
           await reload(); setMessage("책을 삭제했어요.");
         });
-      }}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" /></svg></button>{book.status === "submitted" && <button className="account-button account-button--outline" onClick={() => { setOrderBook(book.id); setTab("orders"); }}>무료 테스트 주문하기</button>}</div></article>)}</div>
+      }}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" /></svg></button>{book.status === "submitted" && user.id === REVIEW_USER_ID && <Link className="account-button account-button--outline" href={`/payment-test?bookId=${book.id}`}>테스트 결제 · 주문하기</Link>}</div></article>)}</div>
       {data && !data.books.length && <p className="account-empty">첫 편지책을 만들어 보세요. 로그인한 동안 작업은 자동으로 보관돼요.</p>}
     </>}
     {tab === "orders" && <>
@@ -91,9 +96,7 @@ export default function AccountPage() {
           if (action === "dispatch") {
             if (savedOrderInfo !== `${orderBook}:${orderAddress}` || !orderConfirmed) throw new Error("회원정보와 배송지를 저장하고 원고를 확인해 주세요.");
             if (draft?.cloudId === orderBook && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("책을 저장하지 못했어요.");
-            await request("/api/orders", { bookId: orderBook, addressId: orderAddress });
-            setOrderBook(null); setOrderAddress(""); setSavedOrderInfo(""); setOrderConfirmed(false); await reload();
-            setMessage("발주 요청이 접수됐어요. 담당자가 원고와 배송지를 확인해 제작을 진행합니다.");
+            router.push("/payment-test?bookId=" + orderBook + "&addressId=" + orderAddress);
             return;
           }
           await request("/api/account", { action:"profile", data:{ displayName:values.memberName, phone:values.memberPhone } });
@@ -106,14 +109,14 @@ export default function AccountPage() {
           }
           await reload();
           setSavedOrderInfo(`${orderBook}:${addressId}`); setOrderConfirmed(false);
-          setMessage("배송지와 회원정보를 저장했어요. 아래 발주 진행 버튼을 눌러 주세요.");
+          setMessage("배송지와 회원정보를 저장했어요. 원고를 확인한 뒤 테스트 결제로 이동해 주세요.");
         });
       }}>
-        <h2>무료 테스트 책을 어디로 보내 드릴까요?</h2>
+        <h2>편지책을 어디로 보내 드릴까요?</h2>
         <p className="account-fine">회원 번호: {user.id}</p>
         <label>주문자 이름<input name="memberName" required maxLength={50} defaultValue={data?.profile?.display_name} onChange={() => setSavedOrderInfo("")} autoComplete="name" /></label>
         <label>주문자 연락처<input name="memberPhone" required type="tel" maxLength={20} defaultValue={data?.profile?.phone} onChange={() => setSavedOrderInfo("")} autoComplete="tel" /></label>
-        <p>책 제작비와 배송비는 무료예요. 결제 없이 주문이 접수됩니다.</p>
+        <p>배송지를 저장한 뒤 토스 테스트 결제를 완료하면 제작 요청이 접수됩니다.</p>
         <label>배송지<select value={orderAddress} onChange={e => { setOrderAddress(e.target.value); setSavedOrderInfo(""); setOrderConfirmed(false); }}><option value="">새 배송지 입력</option>{data?.addresses.map(a => <option key={a.id} value={a.id}>{a.label} · {a.recipient_name} · {a.address1}</option>)}</select></label>
         {!orderAddress && <>
           <label className="account-order-confirm"><input type="checkbox" onChange={e => { const f = e.currentTarget.form; if (!e.currentTarget.checked || !f) return; const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value; (f.elements.namedItem("recipientName") as HTMLInputElement).value = v("memberName"); (f.elements.namedItem("phone") as HTMLInputElement).value = v("memberPhone"); setSavedOrderInfo(""); }} /> 주문자 이름·연락처와 동일</label>
@@ -126,7 +129,7 @@ export default function AccountPage() {
         {savedOrderInfo === `${orderBook}:${orderAddress}` && <p role="status">배송지와 회원정보가 저장되었습니다.</p>}
         <label className="account-order-confirm"><input type="checkbox" checked={orderConfirmed} onChange={e => setOrderConfirmed(e.target.checked)} /><span>책과 배송지를 확인했습니다. 이 원고로 제작을 요청합니다.</span></label>
         <p className="account-fine">접수된 원고와 배송지는 관리자에게 전달됩니다. 제작·배송 일정은 담당자가 안내해 드려요.</p>
-        <button className="account-button" type="submit" value="dispatch" disabled={busy || saving || !orderConfirmed || savedOrderInfo !== `${orderBook}:${orderAddress}`}>{busy ? "처리하는 중…" : "발주 진행"}</button>
+        <button className="account-button" type="submit" value="dispatch" disabled={busy || saving || !orderConfirmed || savedOrderInfo !== `${orderBook}:${orderAddress}`}>{busy ? "처리하는 중…" : "토스 테스트 결제로 이동"}</button>
       </form>}
       {data?.orders.map(order => <article className="account-card" key={order.id}><div className="account-section-heading"><h2>{STATUS[order.status] || order.status}</h2><span className="account-fine">{new Date(order.created_at).toLocaleDateString("ko-KR")}</span></div><p className="account-fine">{order.order_number}</p><p>{order.shipping_address.recipient_name} · {order.shipping_address.address1} {order.shipping_address.address2}</p>{order.shipments.map((s, i) => <p key={i}>{STATUS[s.status] || s.status} · {s.carrier || "택배사 등록 전"} {s.tracking_number || ""}</p>)}</article>)}
       {data && !data.orders.length && !orderBook && <p className="account-empty">아직 주문한 책이 없어요. 완성한 책에서 주문을 요청할 수 있어요.</p>}
