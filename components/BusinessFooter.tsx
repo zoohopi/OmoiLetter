@@ -9,7 +9,7 @@ export default function BusinessFooter() {
     <address className={styles.details}>
       <div className={styles.row}>
         <span>고객 문의 <a href={`mailto:${email}`}>{email}</a></span>
-        <span>대표전화 <a href="tel:01045088185">010-4508-8185</a></span>
+        <span>대표전화 <a href="tel:050848043905">0508-4804-3905</a></span>
       </div>
       <div className={styles.row}>
         <span>대표자 조영주</span>
