@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
-test('admin access, order queue, dispatch, tracking, PDFs and audit history',async()=>{
+for (const legacyReview of [false, true]) test('admin fulfillment and checkout for ' + (legacyReview ? 'a legacy free order' : 'a new order'),async()=>{
  const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
@@ -49,7 +49,7 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  assert.equal((await db.query('select count(*) n from public.order_admin_events')).rows[0].n,4);
  // Install the checkout migrations after a historical free order already exists.
  await db.exec('reset role; create role service_role; grant usage on schema public to service_role');
- for (const file of ['202611270001_text_cover_order.sql','202612090001_prepare_paid_orders.sql','202612090002_review_checkout.sql']) {
+ for (const file of ['202611270001_text_cover_order.sql','202612090001_prepare_paid_orders.sql','202612090002_review_checkout.sql','202612090003_resume_free_review_order.sql']) {
    await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
  }
  const reviewer='50f11aaa-1524-4dcb-a2d7-eb2bc938a4c6', reviewBook='55555555-5555-4555-8555-555555555555';
@@ -65,14 +65,19 @@ test('admin access, order queue, dispatch, tracking, PDFs and audit history',asy
  const destination=(await db.query("insert into public.addresses(user_id,label,recipient_name,phone,postal_code,address1) values($1,'집','심사','01012345678','12345','서울 테스트 주소') returning id",[reviewer])).rows[0].id;
  await fails('select public.request_book_order($1,$2)',[reviewBook,destination],'42501');
  await fails(prepare,[reviewBook,address],'22023');
+ // Simulate the production review book, previously submitted through the free-order flow.
+ await db.exec('reset role');
+ const legacy=legacyReview ? (await db.query('select public.request_book_order($1,$2) id',[reviewBook,destination])).rows[0].id : null;
+ await as(reviewer);
  const checkout=(await db.query(prepare,[reviewBook,destination])).rows[0].checkout;
+ if (legacyReview) assert.equal(checkout.orderId, legacy);
  assert.deepEqual(checkout,{orderId:checkout.orderId,amount:57000,photoPages:31});
  assert.deepEqual((await db.query(prepare,[reviewBook,destination])).rows[0].checkout,checkout);
  await fails(confirm,[checkout.orderId,reviewer,57000,'test-payment'],'42501');
  await as(admin);
  const queue=async()=>(await db.query("select public.admin_order_list('todo','',0) as data")).rows[0].data;
  assert.equal((await queue()).counts.todo,0);
- await fails("select public.admin_update_order($1,0,'mark_ordered')",[checkout.orderId],'22023');
+ await fails("select public.admin_update_order($1,$2,'mark_ordered')",[checkout.orderId, legacyReview ? 1 : 0],'22023');
  await db.exec('reset role; set role service_role');
  const recordPayment=async(amount,key)=>(await db.query(confirm,[checkout.orderId,reviewer,amount,key])).rows[0].saved;
  assert.equal(await recordPayment(49000,'test-payment'),false);
