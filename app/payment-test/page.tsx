@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { serverSupabase } from "@/lib/supabase/server";
 import CheckoutTest from "./CheckoutTest";
 
-export default async function PaymentTestPage({ searchParams }: {
+async function PaymentTestContent({ searchParams }: {
   searchParams: Promise<{ bookId?: string; result?: string }>;
 }) {
   const { bookId, result } = await searchParams;
@@ -25,4 +26,10 @@ export default async function PaymentTestPage({ searchParams }: {
     {typeof previewBook === "string" && (previewBook !== "local-sample" || process.env.NODE_ENV === "development") && !result && <CheckoutTest bookId={previewBook} />}
     <p><Link className="account-button account-button--outline" href="/account">보관함으로 돌아가기</Link></p>
   </div></main>;
+}
+
+export default function PaymentTestPage(props: Parameters<typeof PaymentTestContent>[0]) {
+  return <Suspense fallback={<main className="account-shell">결제 화면을 불러오는 중이에요.</main>}>
+    <PaymentTestContent {...props} />
+  </Suspense>;
 }
