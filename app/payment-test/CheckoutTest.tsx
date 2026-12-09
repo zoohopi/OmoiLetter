@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import Script from "next/script";
+import styles from "./CheckoutTest.module.css";
+import { useEffect, useRef, useState } from "react";
+import { COVER_PRICES, type Binding, type priceBook } from "@/lib/account/payment-pricing";
+
+type Quote = ReturnType<typeof priceBook> & { orderId: string; clientKey: string; widget: boolean };
+type Widget = {
+  setAmount: (amount: {currency: "KRW"; value: number}) => Promise<void>;
+  renderPaymentMethods: (options: {selector: string; variantKey: string}) => Promise<unknown>;
+  renderAgreement: (options: {selector: string; variantKey: string}) => Promise<unknown>;
+  requestPayment: (options: PaymentOptions) => Promise<void>;
+};
+type PaymentOptions = {orderId: string; orderName: string; successUrl: string; failUrl: string};
+type TossFactory = (key: string) => {
+  widgets: (options: { customerKey: string }) => Widget;
+  payment: (options: { customerKey: string }) => {
+    requestPayment: (options: {
+      method: "CARD"; amount: { currency: "KRW"; value: number }; orderId: string;
+      orderName: string; successUrl: string; failUrl: string;
+    }) => Promise<void>;
+  };
+};
+
+const won = (value: number) => value.toLocaleString("ko-KR") + "원";
+
+export default function CheckoutTest({ bookId }: { bookId: string }) {
+  const [binding, setBinding] = useState<Binding>("hardcover");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const widgetRef = useRef<{ orderId: string; widget: Widget } | null>(null);
+  const [widgetOrder, setWidgetOrder] = useState("");
+  useEffect(() => {
+    if (!ready || !quote?.widget) return;
+    const toss = (window as Window & { TossPayments?: TossFactory }).TossPayments;
+    if (!toss) return;
+    const current = quote;
+    let active = true;
+    async function render(factory: TossFactory) {
+      try {
+        const widget = factory(current.clientKey).widgets({ customerKey: "ANONYMOUS" });
+        await widget.setAmount({ currency: "KRW", value: current.total });
+        if (!active) return;
+        await Promise.all([
+          widget.renderPaymentMethods({ selector: "#methods-" + current.orderId, variantKey: "DEFAULT" }),
+          widget.renderAgreement({ selector: "#agreement-" + current.orderId, variantKey: "AGREEMENT" }),
+        ]);
+        if (!active) return;
+        widgetRef.current = { orderId: current.orderId, widget };
+        setWidgetOrder(current.orderId);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "토스 결제수단을 불러오지 못했어요.");
+      }
+    }
+    void render(toss);
+    return () => { active = false; widgetRef.current = null; };
+  }, [quote, ready]);
+
+  async function getQuote() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/payment-test", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookId, binding }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setQuote(data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "금액을 확인하지 못했어요.");
+    } finally { setBusy(false); }
+  }
+
+  async function pay(quote: Quote) {
+    const toss = (window as Window & { TossPayments?: TossFactory }).TossPayments;
+    if (!toss) return;
+    setBusy(true);
+    setError("");
+    try {
+      const options = {
+        orderId: quote.orderId,
+        orderName: "오모이레터 편지책 테스트",
+        successUrl: new URL("/api/payment-test", location.origin).href,
+        failUrl: new URL("/payment-test?result=cancelled", location.origin).href,
+      };
+      if (quote.widget) {
+        if (widgetRef.current?.orderId === quote.orderId) await widgetRef.current.widget.requestPayment(options);
+      } else {
+        await toss(quote.clientKey).payment({ customerKey: "ANONYMOUS" }).requestPayment({
+          ...options, method: "CARD", amount: { currency: "KRW", value: quote.total },
+        });
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "결제창을 완료하지 못했어요. 다시 시도해 주세요.");
+    } finally { setBusy(false); }
+  }
+
+  return <section className={"account-card account-form " + styles.sheet}>
+    <Script src="https://js.tosspayments.com/v2/standard" onReady={() => setReady(true)}
+      onError={() => setError("토스 결제창을 불러오지 못했어요.")} />
+    <label>제본 방식
+      <select value={binding} disabled={busy} onChange={event => {
+        setBinding(event.target.value === "hardcover" ? "hardcover" : "softcover");
+        setQuote(null);
+        setError("");
+      }}>
+        <option value="hardcover">하드커버 · {won(COVER_PRICES.hardcover)}</option>
+        <option value="softcover">소프트커버 · {won(COVER_PRICES.softcover)}</option>
+      </select>
+    </label>
+    {quote && <dl className={styles.summary} aria-label="주문 금액">
+      <div><dt>사진 페이지</dt><dd>{quote.photoPages}페이지</dd></div>
+      <div><dt>편지책 기본가</dt><dd>{won(quote.coverPrice)}</dd></div>
+      <div><dt>사진 페이지 추가</dt><dd>{won(quote.extraPrice)}</dd></div>
+      <div><dt>배송비</dt><dd>{won(quote.shipping)}</dd></div>
+      <div className={styles.total}><dt>최종 결제액</dt><dd><strong>{won(quote.total)}</strong></dd></div>
+    </dl>}
+    {quote?.widget && <div key={quote.orderId}>
+      <div id={"methods-" + quote.orderId} />
+      <div id={"agreement-" + quote.orderId} />
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    {quote
+      ? <button className={styles.payment} disabled={busy || !ready || (quote.widget && widgetOrder !== quote.orderId)} onClick={() => void pay(quote)}>토스 테스트 결제</button>
+      : <button className="account-button" disabled={busy} onClick={() => void getQuote()}>결제 금액 확인</button>}
+    <p className={styles.policy}>실제 판매 시 결제 완료일부터 받으실 때까지 최대 7일이 걸려요. <Link href="/purchase-guide">배송·취소 및 환불 안내</Link></p>
+  </section>;
+}

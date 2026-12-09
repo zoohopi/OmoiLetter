@@ -1,0 +1,68 @@
+.sheet {
+  background: #fffdf0;
+  color: #29291f;
+  padding: clamp(20px, 5vw, 44px);
+}
+
+.summary {
+  border-block: 1px solid #c5c3b5;
+  margin-top: 25px;
+  padding-block: 12px;
+}
+
+.summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-family: "Noto Serif KR", serif;
+  font-size: 20px;
+  line-height: 36px;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.summary .total {
+  margin-top: 8px;
+  font-size: 28px;
+  line-height: 38px;
+  letter-spacing: -0.7px;
+}
+
+.payment {
+  padding: 18px 16px;
+  background: #00bde2;
+  color: #29291f;
+  border: 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.payment:hover:not(:disabled) {
+  background: #00a8c9;
+}
+
+.payment:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.policy {
+  border-top: 1px solid #c5c3b5;
+  padding-top: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.policy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .summary > div { font-size: 16px; line-height: 28px; }
+  .summary .total { font-size: 22px; line-height: 32px; }
+}
