@@ -23,7 +23,7 @@ export default function PurchaseGuide() {
     </section>
     <section className="account-card account-form">
       <h2>제작·배송</h2>
-      <p>제작에는 약 4~5일, 발송 후 배송에는 약 1~2일이 걸려요. 받으실 날짜 7일 전까지 주문해 주세요.</p>
+      <p>결제 완료일부터 상품 수령까지 최대 7일(1주일)이 걸려요. 제작과 배송이 모두 포함된 기간이에요. 받으실 날짜 7일 전까지 주문해 주세요.</p>
     </section>
     <section className="account-card account-form">
       <h2>취소·환불</h2>
