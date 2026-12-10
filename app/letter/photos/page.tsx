@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDraftGuard } from "@/lib/letter/guard";
 import { deletePhoto, putPhoto, updateDraft, usePhotoUrl } from "@/lib/letter/store";
 import { newId, prepareImage } from "@/lib/letter/image";
 import PhotoPages from "@/components/letter/PhotoPages";
 import { QUESTIONS } from "@/lib/letter/questions";
+import feeStyles from "./PhotoFee.module.css";
+import { pricePhotoPages } from "@/lib/account/payment-pricing";
 
 function PhotoThumbnail({ id, number }: { id: string; number: number }) {
   const url = usePhotoUrl(id);
@@ -24,6 +26,28 @@ export default function PhotosPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [selectedPage, setSelectedPage] = useState(0);
+  // 가격은 사진이 든 페이지만 센다 (편지 전용 페이지 제외)
+  const { photoPages, extraPrice } = pricePhotoPages("hardcover", draft?.bookPhotos?.filter((p) => p.photoId).length ?? 0);
+
+  const tiers = [
+    { min: 0, max: 30, label: "30장까지" },
+    { min: 31, max: 40, label: "31~40장" },
+    { min: 41, max: 50, label: "41~50장" },
+  ];
+  if (photoPages > 50) {
+    const max = Math.ceil(photoPages / 10) * 10;
+    tiers.push({ min: max - 9, max, label: `${max - 9}~${max}장` });
+  }
+  const feeDialog = useRef<HTMLDialogElement>(null);
+  const previousFee = useRef(0);
+
+  useEffect(() => {
+    const dialog = feeDialog.current;
+    if (extraPrice > previousFee.current && dialog && !dialog.open) dialog.showModal();
+    if (!extraPrice && dialog?.open) dialog.close();
+    previousFee.current = extraPrice;
+  }, [extraPrice]);
+
   if (!draft) return null;
 
   async function select(files: FileList | null) {
@@ -61,6 +85,25 @@ export default function PhotosPage() {
     <input ref={input} type="file" accept="image/*" multiple hidden disabled={busy} aria-label="내지 사진 9장 이상 선택"
       onChange={(e) => { void select(e.target.files); e.target.value = ""; }} />
         {error && <p className="ph-error" role="alert">{error}</p>}
+    <button type="button" className={feeStyles.trigger} aria-haspopup="dialog"
+      onClick={() => feeDialog.current?.showModal()}>사진 추가 요금 보기</button>
+    <dialog ref={feeDialog} className={feeStyles.dialog} aria-labelledby="photo-fee-title" aria-describedby="photo-fee-hint">
+      <h2 id="photo-fee-title">사진 30장까지 기본 포함</h2>
+      <p id="photo-fee-hint" className={feeStyles.hint}>30장을 넘으면 10장 단위로 <strong>5,000원씩</strong> 추가돼요.</p>
+      <table className={feeStyles.tiers} aria-label="사진 수에 따른 추가 요금">
+        <thead><tr><th scope="col">사진 수</th><th scope="col">추가 요금</th></tr></thead>
+        <tbody>{tiers.map(({ min, max, label }) => {
+          const current = photoPages >= min && photoPages <= max;
+          const fee = pricePhotoPages("hardcover", max).extraPrice;
+          return <tr key={min} className={current ? feeStyles.current : undefined}>
+            <th scope="row">{label} {current && <span className={feeStyles.badge}>현재 구간</span>}</th>
+            <td>{fee.toLocaleString("ko-KR")}원</td>
+          </tr>;
+        })}</tbody>
+      </table>
+      <p className={feeStyles.total}>선택한 사진 {photoPages}장 <strong>+{extraPrice.toLocaleString("ko-KR")}원</strong></p>
+      <form method="dialog"><button className={feeStyles.confirm}>확인</button></form>
+    </dialog>
     {Boolean(draft.bookPhotos?.length) && (draft.bookPhotos?.length ?? 0) < 9 && <section aria-label="선택한 사진 미리보기">
       <p className="maker__lead">사진 {draft.bookPhotos!.length}장이 들어갔어요. {9 - draft.bookPhotos!.length}장 이상 더 넣어 주세요.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))", gap: 14, maxWidth: 720, margin: "24px auto" }}>
