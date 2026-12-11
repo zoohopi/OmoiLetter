@@ -78,14 +78,19 @@ export default function AccountPage() {
         if (draft && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("현재 책을 먼저 보관해 주세요.");
         createDraft(); router.push("/start");
       })}>새 책 만들기 +</button></div>
-      <div className="account-book-grid">{data?.books.slice().sort((a, b) => Number(b.id === draft?.cloudId) - Number(a.id === draft?.cloudId)).map(book => <article key={book.id} className="account-card"><p className="account-eyebrow">{book.status === "submitted" ? "완성한 책" : "작성 중"}</p><h3>{book.title}</h3><p className="account-fine">{new Date(book.updated_at).toLocaleDateString("ko-KR")} 저장</p><div className="account-actions"><button className="account-button" disabled={busy || saving} onClick={() => continueBook(book)}>책 열기</button><button className="account-book-delete" aria-label={`${book.title} 삭제`} title={data.orders.some(order => order.book_id === book.id) ? "주문에 사용된 책은 삭제할 수 없어요" : "책 삭제"} disabled={busy || saving || data.orders.some(order => order.book_id === book.id)} onClick={() => {
-        if (!confirm(`‘${book.title}’ 책을 삭제할까요? 삭제한 책은 복구할 수 없어요.`)) return;
+      <div className="account-book-grid">{data?.books.slice().sort((a, b) => Number(b.id === draft?.cloudId) - Number(a.id === draft?.cloudId)).map(book => {
+        const hasOrder = data.orders.some(order => order.book_id === book.id);
+        return <article key={book.id} className="account-card"><p className="account-eyebrow">{book.status === "submitted" ? "완성한 책" : "작성 중"}</p><h3>{book.title}</h3><p className="account-fine">{new Date(book.updated_at).toLocaleDateString("ko-KR")} 저장</p><div className="account-actions"><button className="account-button" disabled={busy || saving} onClick={() => continueBook(book)}>책 열기</button><button className="account-book-delete" aria-label={`${book.title} 삭제`} title="책 삭제" disabled={busy || saving} onClick={() => {
+        const warning = hasOrder ? "보관함에서 사라지며 주문·배송 기록은 유지돼요." : "삭제한 책은 복구할 수 없어요.";
+        if (!confirm(`‘${book.title}’ 책을 삭제할까요?\n\n${warning}`)) return;
         void run(async () => {
           await request("/api/account", { action:"delete-book", id:book.id });
           if (draft?.cloudId === book.id) await discardDraft();
           await reload(); setMessage("책을 삭제했어요.");
         });
-      }}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" /></svg></button>{book.status === "submitted" && user.id === REVIEW_USER_ID && <Link className="account-button account-button--outline" href={`/payment-test?bookId=${book.id}`}>테스트 결제 · 주문하기</Link>}</div></article>)}</div>
+      }}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" /></svg></button>{book.status === "submitted" && user.id === REVIEW_USER_ID && <Link className="account-button account-button--outline" href={`/payment-test?bookId=${book.id}`}>테스트 결제 · 주문하기</Link>}</div>
+        </article>;
+      })}</div>
       {data && !data.books.length && <p className="account-empty">첫 편지책을 만들어 보세요. 로그인한 동안 작업은 자동으로 보관돼요.</p>}
     </>}
     {tab === "orders" && <>

@@ -11,7 +11,7 @@ export async function GET() {
   if (error || !user) return json({ error: "로그인이 필요해요." }, 401);
   const results = await Promise.all([
     db.from("profiles").select("display_name,phone").eq("id", user.id).maybeSingle(),
-    db.from("books").select("id,title,status,revision,updated_at").order("updated_at", { ascending: false }),
+    db.from("books").select("id,title,status,revision,updated_at").is("library_removed_at", null).order("updated_at", { ascending: false }),
     db.from("addresses").select("*").order("created_at", { ascending: false }),
     db.from("orders").select("id,order_number,book_id,status,shipping_address,created_at,shipments(carrier,tracking_number,status,shipped_at,delivered_at)").order("created_at", { ascending: false }),
   ]);
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   if (body.action === "delete-book" && typeof body.id === "string") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) return json({ error:"책을 확인해 주세요." }, 400);
     const { error } = await db.rpc("delete_my_book", { p_book_id:body.id });
-    if (error) return json({ error: error.code === "23503" ? "주문에 사용된 책은 삭제할 수 없어요." : error.code === "PGRST202" ? "Supabase에 책 삭제 함수가 아직 등록되지 않았어요. SQL Editor에서 책 삭제 설치 SQL을 실행해 주세요." : "책을 삭제하지 못했어요. 다시 시도해 주세요." }, 400);
+    if (error) return json({ error: error.code === "PGRST202" ? "Supabase에 책 삭제 함수가 아직 등록되지 않았어요. SQL Editor에서 책 삭제 설치 SQL을 실행해 주세요." : "책을 삭제하지 못했어요. 다시 시도해 주세요." }, 400);
     return json({ ok:true });
   }
   if (body.action === "delete-address" && typeof body.id === "string") {
