@@ -33,7 +33,7 @@ export default function ProductTabs() {
     {tab === 1 && <div role="tabpanel" className="ptabs__detail">
       <h3>사진과 마음이 담긴 한 권의 편지책</h3>
       <img className="ptabs__hero" src="/product-book/cover.png" alt="오모이레터 편지책 표지" />
-      <dl><dt>구성</dt><dd>편지 + 사진, 30페이지 기준</dd><dt>가격</dt><dd>49,000원</dd><dt>제작</dt><dd>사진 배치 → 편지 작성 → 편지 배치 → 미리보기 → 주문</dd><dt>배송</dt><dd>제작 4~5일 + 배송 1~2일<br /><b>받으실 날짜 7일 전까지 주문해 주세요.</b></dd></dl>
+      <dl><dt>구성</dt><dd>편지 + 사진, 30페이지 기준</dd><dt>가격</dt><dd>소프트커버 35,000원</dd><dt>제작</dt><dd>사진 배치 → 편지 작성 → 편지 배치 → 미리보기 → 주문</dd><dt>배송</dt><dd>제작 4~5일 + 배송 1~2일<br /><b>받으실 날짜 7일 전까지 주문해 주세요.</b></dd></dl>
     </div>}
     {tab === 2 && <div role="tabpanel" className="ptabs__qna">
       {QNA.map(x => <details key={x.q}><summary>Q. {x.q}</summary><p>A. {x.a}</p></details>)}
