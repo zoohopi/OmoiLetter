@@ -62,7 +62,7 @@ export default function BookTurn() {
         aria-label="회전하는 오모이레터 편지책"
       />
     )}
-    <p className="product-book__price"><strong>하드커버 49,000원</strong><span aria-hidden="true"> · </span><strong>소프트커버 29,000원</strong></p>
+    <p className="product-book__price"><strong>하드커버 49,000원</strong><span aria-hidden="true"> · </span><strong>소프트커버 35,000원</strong></p>
     <p className="product-book__caption">사진과 마음이 담긴 한 권의 편지책</p>
     <p className="product-book__note">사진 30페이지 기준 · 편지 전용 페이지 제외<br />사진 10페이지 추가당 5,000원 · 배송비 3,000원</p>
     <p className="product-book__note">8×8 · 211 × 211mm</p>
