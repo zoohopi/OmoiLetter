@@ -10,14 +10,14 @@ export default function PurchaseGuide() {
     <h1>구매 안내</h1>
     <section className="account-card account-form">
       <h2>편지책 가격</h2>
-      <p>하드커버 49,000원, 소프트커버 35,000원부터 시작해요. 배송비는 3,000원이에요.</p>
+      <p>소프트커버 35,000원부터 시작해요. 배송비는 3,000원이에요.</p>
       <p>사진 페이지 30장까지 기본가가 적용돼요. 이후 사진 페이지 10장 구간마다 5,000원이 추가되며, 편지 전용 페이지는 사진 페이지 수에 포함되지 않아요.</p>
       <table>
         <caption>배송비를 포함한 결제 금액</caption>
-        <thead><tr><th scope="col">사진 페이지</th><th scope="col">하드커버</th><th scope="col">소프트커버</th></tr></thead>
+        <thead><tr><th scope="col">사진 페이지</th><th scope="col">소프트커버</th></tr></thead>
         <tbody>{[30, 40, 50].map((count, index) => {
           const pages = Array.from({ length: count }, () => ({ photoId: "photo" }));
-          return <tr key={count}><th scope="row">{tiers[index]}</th><td>{won(priceBook("hardcover", pages).total)}</td><td>{won(priceBook("softcover", pages).total)}</td></tr>;
+          return <tr key={count}><th scope="row">{tiers[index]}</th><td>{won(priceBook("softcover", pages).total)}</td></tr>;
         })}</tbody>
       </table>
     </section>

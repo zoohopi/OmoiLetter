@@ -3,10 +3,10 @@ import { chromium } from "playwright";
 import { cookies } from "next/headers";
 import { AdminError } from "./access";
 import { orderPdfRanges } from "./pdf-parts";
-import { COVER_SPINE_MM, mountCoverSpread } from "./cover-spread";
+import { mountCoverSpread, spineWidthMm } from "./cover-spread";
 import { BLEED_MM, BOOK_TRIM } from "../letter/rules";
 
-export const PDF_TEMPLATE_VERSION = 31;
+export const PDF_TEMPLATE_VERSION = 32;
 const running = new Set<string>();
 export async function renderOrderPdf(orderId: string, part: "all" | "cover" | "interior") {
   let stage = "브라우저 실행";
@@ -62,7 +62,7 @@ export async function renderOrderPdf(orderId: string, part: "all" | "cover" | "i
     }
     if (part === "cover") {
       stage = "책등 포함 표지 펼침 PDF 생성";
-      await page.evaluate(mountCoverSpread, { width: BOOK_TRIM.w, height: BOOK_TRIM.h, bleed: BLEED_MM, spine: COVER_SPINE_MM });
+      await page.evaluate(mountCoverSpread, { width: BOOK_TRIM.w, height: BOOK_TRIM.h, bleed: BLEED_MM, spine: spineWidthMm(pageCount - 2) });
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
     }
     return { buffer: await createPdf(), pageCount };

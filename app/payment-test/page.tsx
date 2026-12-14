@@ -37,7 +37,7 @@ async function PaymentTestContent({ searchParams }: { searchParams: Promise<Quer
       : selectedBook && (sample || address) ? <>
         {legacyReview && <p>기존 무료 테스트 주문번호를 그대로 사용합니다. 이 주문 정보를 확정하면 결제 승인까지 발주가 대기됩니다.</p>}
         {address && <p>받는 분 {address.recipient_name} · ({address.postal_code}) {address.address1} {address.address2}</p>}
-        <CheckoutTest bookId={selectedBook} addressId={shippingId} initialBinding={pending ? existing.payment_binding : "hardcover"} resumed={pending} />
+        <CheckoutTest bookId={selectedBook} addressId={shippingId} />
       </> : <p>보관함에서 주문할 완성 편지책을 선택해 주세요.</p>}
     <p><Link className="account-button account-button--outline" href="/account">보관함으로 돌아가기</Link></p>
   </div></main>;

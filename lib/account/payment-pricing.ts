@@ -1,4 +1,4 @@
-export const COVER_PRICES = { hardcover: 49000, softcover: 35000 } as const;
+export const COVER_PRICES = { softcover: 35000 } as const;
 export type Binding = keyof typeof COVER_PRICES;
 
 export function priceBook(binding: Binding, pages: { photoId: string }[]) {

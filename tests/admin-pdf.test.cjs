@@ -33,21 +33,23 @@ test("Chromium produces a two-page cover and four-page interior from a six-page 
 });
 
 
-test("manufacturing cover is one 436x217mm flat with an 8mm spine and no interior pages", {skip:process.platform!=="win32"}, async () => {
+test("manufacturing cover is one 436x217mm flat with an 8mm spine, no spine title and no interior pages", {skip:process.platform!=="win32"}, async () => {
   const coverScope = {exports:{}};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,"../lib/admin/cover-spread.ts"),"utf8"), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText, coverScope);
-  assert.equal(coverScope.exports.COVER_SPINE_MM,8);
+  const { spineWidthMm } = coverScope.exports;
+  for (const [pages,mm] of [[2,1],[14,1],[15,1.1],[16,1.1],[18,1.2],[30,1.8],[98,5.2]]) assert.equal(spineWidthMm(pages),mm,String(pages));
   const browser = await chromium.launch({headless:true,channel:"msedge"});
   try {
     const page = await browser.newPage();
-    await page.setContent('<style>@page{size:217mm 217mm;margin:0}body{margin:0}.bp{width:217mm;height:217mm;background:#f6f5f0;break-after:page}</style><div class="admin-print-book">'+Array.from({length:6},(_,i)=>'<div class="bp">PAGE '+(i+1)+'</div>').join('')+'</div>');
+    await page.setContent('<style>@page{size:217mm 217mm;margin:0}body{margin:0}.bp{width:217mm;height:217mm;background:#f6f5f0;break-after:page}</style><div class="admin-print-book" data-anniversary-date="2026-12-24">'+Array.from({length:6},(_,i)=>'<div class="bp">PAGE '+(i+1)+'</div>').join('')+'</div>');
     const spec = {width:211,height:211,bleed:3,spine:8};
     await page.evaluate(coverScope.exports.mountCoverSpread,spec);
     assert.equal(await page.locator('.bp').count(),2);
     assert.equal(await page.locator('[data-cover-side="front"]').textContent(),'PAGE 1');
     assert.equal(await page.locator('[data-cover-side="back"]').textContent(),'PAGE 6');
     assert.equal(await page.locator('.admin-cover-spine').getAttribute('data-spine-mm'),'8');
-    assert.equal(await page.locator('.admin-cover-spine-title').textContent(),'OMOILETTER');
+    assert.equal(await page.locator('.admin-cover-spine *').count(),0);
+    assert.equal(await page.locator('.admin-cover-spine').textContent(),'');
     const boxes=await page.locator('.admin-cover-spread > *').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,w:e.getBoundingClientRect().width})));
     assert.ok(Math.abs(boxes[1].w-8*96/25.4)<.1);
     assert.ok(Math.abs(boxes[0].x+boxes[0].w-boxes[1].x)<.1);

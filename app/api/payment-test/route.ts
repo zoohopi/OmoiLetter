@@ -6,7 +6,7 @@ import { reviewOrderWriter } from "@/lib/account/review-order-server";
 import { pricePhotoPages } from "@/lib/account/payment-pricing";
 import { serverSupabase } from "@/lib/supabase/server";
 
-const selection = z.object({ bookId: z.union([z.uuid(), z.literal("local-sample")]), binding: z.enum(["hardcover", "softcover"]), addressId: z.uuid().optional() });
+const selection = z.object({ bookId: z.union([z.uuid(), z.literal("local-sample")]), binding: z.literal("softcover"), addressId: z.uuid().optional() });
 const pending = z.object({ sample: z.literal(true), userId: z.string(), amount: z.number().int().positive() });
 const headers = { "Cache-Control": "private, no-store" };
 

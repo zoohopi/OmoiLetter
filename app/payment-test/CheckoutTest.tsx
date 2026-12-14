@@ -37,8 +37,8 @@ function errorDetail(cause: unknown) {
 
 const won = (value: number) => value.toLocaleString("ko-KR") + "원";
 
-export default function CheckoutTest({ bookId, addressId, initialBinding, resumed }: { bookId: string; addressId?: string; initialBinding: Binding; resumed: boolean }) {
-  const [binding, setBinding] = useState<Binding>(initialBinding);
+export default function CheckoutTest({ bookId, addressId }: { bookId: string; addressId?: string }) {
+  const binding: Binding = "softcover";
   const [quote, setQuote] = useState<Quote | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -141,17 +141,8 @@ export default function CheckoutTest({ bookId, addressId, initialBinding, resume
   return <section className={"account-card account-form " + styles.sheet}>
     <Script src="https://js.tosspayments.com/v2/standard" onReady={() => setReady(true)}
       onError={() => setError("토스 결제창을 불러오지 못했어요.")} />
-    <label>제본 방식
-      <select value={binding} disabled={busy || !!quote || resumed} onChange={event => {
-        setBinding(event.target.value === "hardcover" ? "hardcover" : "softcover");
-        setQuote(null);
-        setError("");
-      }}>
-        <option value="hardcover">하드커버 · {won(COVER_PRICES.hardcover)}</option>
-        <option value="softcover">소프트커버 · {won(COVER_PRICES.softcover)}</option>
-      </select>
-    </label>
-    {!quote && addressId && <p className="account-fine">주문 정보를 확정하면 선택한 제본과 배송지로 결제를 이어갑니다.</p>}
+    <p>제본 방식 · 소프트커버 {won(COVER_PRICES.softcover)}</p>
+    {!quote && addressId && <p className="account-fine">주문 정보를 확정하면 이 배송지로 결제를 이어갑니다.</p>}
     {quote && <dl className={styles.summary} aria-label="주문 금액">
       <div><dt>사진 페이지</dt><dd>{quote.photoPages}페이지</dd></div>
       <div><dt>편지책 기본가</dt><dd>{won(quote.coverPrice)}</dd></div>

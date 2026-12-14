@@ -27,7 +27,7 @@ export default function PhotosPage() {
   const [error, setError] = useState("");
   const [selectedPage, setSelectedPage] = useState(0);
   // 가격은 사진이 든 페이지만 센다 (편지 전용 페이지 제외)
-  const { photoPages, extraPrice } = pricePhotoPages("hardcover", draft?.bookPhotos?.filter((p) => p.photoId).length ?? 0);
+  const { photoPages, extraPrice } = pricePhotoPages("softcover", draft?.bookPhotos?.filter((p) => p.photoId).length ?? 0);
 
   const tiers = [
     { min: 0, max: 30, label: "30장까지" },
@@ -94,7 +94,7 @@ export default function PhotosPage() {
         <thead><tr><th scope="col">사진 수</th><th scope="col">추가 요금</th></tr></thead>
         <tbody>{tiers.map(({ min, max, label }) => {
           const current = photoPages >= min && photoPages <= max;
-          const fee = pricePhotoPages("hardcover", max).extraPrice;
+          const fee = pricePhotoPages("softcover", max).extraPrice;
           return <tr key={min} className={current ? feeStyles.current : undefined}>
             <th scope="row">{label} {current && <span className={feeStyles.badge}>현재 구간</span>}</th>
             <td>{fee.toLocaleString("ko-KR")}원</td>
