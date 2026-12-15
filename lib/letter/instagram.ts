@@ -190,12 +190,12 @@ async function openPageComposite(texture: HTMLCanvasElement, side: "left" | "rig
 }
 
 export async function renderInstagramSlides(draft: Draft): Promise<Slide[]> {
-  if (draft.coverType !== "text" && !draft.coverPhotoId) throw new Error("표지 사진을 먼저 넣어 주세요.");
+  if (!(draft.design === "film" || draft.design === "flight") && draft.coverType !== "text" && !draft.coverPhotoId) throw new Error("표지 사진을 먼저 넣어 주세요.");
   const design = designOf(draft.design);
   {
     await document.fonts.ready;
     // Cover is always first and cannot be omitted, including photo-only drafts.
-    const cover = await pageTexture({ ...(draft.coverType === "text" ? TEXT_COVER_DESIGN : design.cover), bg: "#FFFFFF" }, draft, draft.coverPhotoId, draft.coverPhotoTransform);
+    const cover = await pageTexture({ ...(draft.coverType === "text" && !(design.id === "film" || design.id === "flight") ? TEXT_COVER_DESIGN : design.cover), bg: "#FFFFFF" }, draft, draft.coverPhotoId, draft.coverPhotoTransform);
     const slides: Slide[] = [{ name: "omoi-letter-01-cover.jpg", blob: await frontComposite(cover) }];
     for (const [i, page] of bookContent(draft).entries()) {
       if (!page.photoId) continue;

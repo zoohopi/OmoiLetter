@@ -11,7 +11,10 @@ export function mountCoverSpread(spec: { width: number; height: number; bleed: n
   if (!book || !leaves || leaves.length < 2) throw new Error('Cover pages missing');
   const front = leaves[0].cloneNode(true) as HTMLElement;
   const back = leaves[leaves.length - 1].cloneNode(true) as HTMLElement;
-  const width = spec.width * 2 + spec.spine + spec.bleed * 2;
+  const isFlight = front.classList.contains('tp--flight');
+  const isFilm = front.classList.contains('tp--film');
+  const spineWidth = spec.spine;
+  const width = spec.width * 2 + spineWidth + spec.bleed * 2;
   const height = spec.height + spec.bleed * 2;
   const paper = getComputedStyle(leaves[0]).backgroundColor;
   const style = document.createElement('style');
@@ -19,7 +22,21 @@ export function mountCoverSpread(spec: { width: number; height: number; bleed: n
   document.body.append(style);
   const spread = document.createElement('div');
   spread.className = 'admin-cover-spread';
-  for (const [index, leaf] of [front, back].entries()) {
+  if (isFilm || isFlight) {
+    const artwork = document.createElement('img');
+    artwork.src = isFlight ? '/designs/flight-cover-spread.jpg' : '/designs/film-cover-poster-436.jpg';
+    const artworkWidth = isFlight ? 438.3 : 436;
+    spread.style.position = 'relative';
+    spread.dataset.spineMm = String(spineWidth);
+    artwork.style.cssText = `display:block;position:absolute;right:0;top:0;width:${artworkWidth}mm;max-width:none;height:100%`;
+    if (width > artworkWidth) {
+      // Mirror the artwork beyond its left edge to fill any additional back-cover bleed.
+      const extension = document.createElement('div');
+      extension.style.cssText = `position:absolute;right:${artworkWidth}mm;top:0;width:${width - artworkWidth}mm;height:100%;transform:scaleX(-1);background:url("${artwork.src}") left top / ${artworkWidth}mm 100% no-repeat`;
+      spread.append(extension);
+    }
+    spread.append(artwork);
+  } else for (const [index, leaf] of [front, back].entries()) {
     const panel = document.createElement('div');
     panel.className = 'admin-cover-panel';
     panel.dataset.coverSide = index === 0 ? 'front' : 'back';

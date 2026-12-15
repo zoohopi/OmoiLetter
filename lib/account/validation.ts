@@ -26,7 +26,7 @@ export const draftSchema = z.object({
   version: z.literal(1), status: z.enum(["draft", "submitted"]),
   step: z.enum(["order", "photos", "interview", "letters", "preview"]), interviewIndex: z.number().int().nonnegative(),
   coverTitle: z.string().max(100).optional(), occasion: z.literal("lover-birthday"), recipientName: z.string().max(100), anniversaryDate: z.string().max(10),
-  lateAccepted: z.boolean(), bookSize: z.enum(["4x5", "8x8"]), design: z.enum(["minimal", "magazine"]).optional(),
+  lateAccepted: z.boolean(), bookSize: z.enum(["4x5", "8x8"]), design: z.enum(["minimal", "magazine", "film", "flight"]).optional(),
   answers: z.record(z.string(), z.string().max(10000)), photoByQuestion: z.record(z.string(), z.string()),
   coverPhotoId: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(), submittedAt: z.string().optional(),
   bookPhotos: z.array(z.object({ id: z.string(), photoId: z.string() })).max(500).optional(),

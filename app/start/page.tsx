@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import ScaledPage from "@/components/letter/ScaledPage";
 import { createDraft, discardDraft, putPhoto, updateDraft, useDraft } from "@/lib/letter/store";
 import { newId, prepareImage } from "@/lib/letter/image";
 import { BOOK_LABEL, isPastDeadline, nightsUntil, todayString } from "@/lib/letter/rules";
-import { DESIGN_LIST, designOf } from "@/lib/letter/designs";
+import { DESIGN_LIST, designOf, isFixedArtCover } from "@/lib/letter/designs";
 import "../letter/maker.css";
 
 // 시작 = 표지 만들기. 책(8×8)을 바로 보여주고, 표지 위에서 사진·이름·기념일을 바로 넣는다.
@@ -73,11 +74,12 @@ export default function StartPage() {
   const hasDate = Boolean(draft.anniversaryDate);
   const nights = hasDate ? nightsUntil(draft.anniversaryDate) : 0;
   const past = hasDate && nights >= 0 && isPastDeadline(draft.anniversaryDate);
+  const filmCover = isFixedArtCover(draft.design);
   const textCover = draft.coverType === "text";
   const titleEdited = Boolean(draft.coverTitle?.trim()) && draft.coverTitle !== "말하지 못한 마음을,\n한 권의 편지로.";
   const todo = [
-    { done: textCover || Boolean(draft.coverPhotoId), text: textCover ? "텍스트 표지로 만들어요." : "사진을 눌러 표지 사진을 정해 주세요." },
-    { done: titleEdited, text: "원하시는 제목이 있다면 수정해주세요.", optional: true },
+    { done: filmCover || textCover || Boolean(draft.coverPhotoId), text: filmCover ? "필름 포스터 표지로 만들어요." : textCover ? "텍스트 표지로 만들어요." : "사진을 눌러 표지 사진을 정해 주세요." },
+    ...(filmCover ? [] : [{ done: titleEdited, text: "원하시는 제목이 있다면 수정해주세요.", optional: true }]),
     { done: hasDate && nights >= 0, text: "기념일은 언제인가요? 날짜를 눌러 골라 주세요." },
   ];
   const latePopup = past && !draft.lateAccepted && lateClosedFor !== draft.anniversaryDate;
@@ -105,10 +107,10 @@ export default function StartPage() {
                 </button>
               ))}
             </div>
-            <p className="field__hint">{draft.design === "magazine" ? "사진과 글이 어우러지는 매거진 디자인" : "여백과 사진에 집중하는 미니멀 디자인"}</p>
+            <p className="field__hint">{draft.design === "flight" ? "푸른 하늘과 비행기를 담은 필름 디자인" : filmCover ? "노을 사진이 앞표지에서 뒷표지까지 이어지는 필름 디자인" : draft.design === "magazine" ? "사진과 글이 어우러지는 매거진 디자인" : "여백과 사진에 집중하는 미니멀 디자인"}</p>
           </section>
           <div className="start-book">
-            {<ScaledPage>
+            {filmCover ? <FilmCoverPreview flight={draft.design === "flight"} /> : <ScaledPage>
               <BookPage
                 page={{ kind: "cover", photoId: draft.coverPhotoId }}
                 design={draft.design}
@@ -128,11 +130,12 @@ export default function StartPage() {
               />
             </ScaledPage>}
             <p className="field__hint center">{BOOK_LABEL} · 무선 제본</p>
-            <div className="cover-type" role="group" aria-label="표지 종류">
+            {filmCover && <p className="field__hint center">표지에 마우스를 올리거나 눌러 뒷면을 확인하세요.</p>}
+            {!filmCover && <div className="cover-type" role="group" aria-label="표지 종류">
               <button type="button" aria-pressed={!textCover} onClick={() => updateDraft(() => ({ coverType: "photo" }))}>사진 표지</button>
               <button type="button" aria-pressed={textCover} onClick={() => updateDraft(() => ({ coverType: "text" }))}>텍스트 표지</button>
-            </div>
-            {!textCover && draft.coverPhotoId && <PhotoTools draft={draft} scope="cover" mode={photoMode} setMode={setPhotoMode} />}
+            </div>}
+            {!filmCover && !textCover && draft.coverPhotoId && <PhotoTools draft={draft} scope="cover" mode={photoMode} setMode={setPhotoMode} />}
 
           </div>
           </div>
@@ -146,8 +149,10 @@ export default function StartPage() {
           </ul>
           <section className="start-cover-fields" aria-labelledby="cover-details-heading">
             <h2 id="cover-details-heading">표지에 담을 내용을 적어 주세요</h2>
+            {!filmCover && <>
             <label htmlFor="cover-title">제목</label>
             <textarea id="cover-title" rows={2} maxLength={100} value={draft.coverTitle ?? "말하지 못한 마음을,\n한 권의 편지로."} onChange={e => updateDraft(() => ({ coverTitle:e.target.value }))} placeholder="책 제목을 입력해 주세요" />
+            </>}
             <label htmlFor="cover-recipient">받으시는 분</label>
             <input id="cover-recipient" type="text" maxLength={12} autoComplete="off" value={draft.recipientName} onChange={e => updateDraft(() => ({ recipientName:e.target.value }))} placeholder="이름 또는 애칭을 입력해 주세요" />
             <label htmlFor="cover-anniversary">기념일</label>
@@ -223,3 +228,24 @@ function NewLetterButton() {
   );
 }
 
+
+function FilmCoverPreview({ flight }: { flight: boolean }) {
+  const [showBack, setShowBack] = useState(false);
+
+  return (
+    <button
+      type="button"
+      className="film-cover-preview"
+      aria-label="뒷표지 보기"
+      aria-pressed={showBack}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setShowBack(true); }}
+      onPointerLeave={event => { if (event.pointerType === "mouse") setShowBack(false); }}
+      onClick={() => setShowBack(value => !value)}
+    >
+      <span className="film-cover-preview__faces">
+        <Image className="film-cover-preview__front" src={flight ? "/designs/flight-cover-front.jpg" : "/designs/film-cover-front.png"} alt="" width={887} height={887} unoptimized />
+        <Image className="film-cover-preview__back" src={flight ? "/designs/flight-cover-back.jpg" : "/designs/film-cover-back.png"} alt="" width={887} height={887} unoptimized />
+      </span>
+    </button>
+  );
+}

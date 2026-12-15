@@ -1707,3 +1707,46 @@
 
 
 :is(.photo-page.is-editing-letter, .pv-page--letter.is-editing) .stationery textarea:focus { outline: 1px solid #ed913f; outline-offset: 1px; border-color: #ed913f; }
+
+.film-cover-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 1100px;
+}
+
+.film-cover-preview__faces {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 550ms ease;
+}
+
+.film-cover-preview[aria-pressed="true"] .film-cover-preview__faces {
+  transform: rotateY(-180deg);
+}
+
+.film-cover-preview__faces img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  box-shadow: 0 16px 36px rgba(40, 40, 80, 0.3);
+}
+
+.film-cover-preview__back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-cover-preview__faces {
+    transition: none;
+  }
+}

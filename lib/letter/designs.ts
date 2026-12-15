@@ -6,7 +6,7 @@
 //   {pl} {pr} 펼침의 왼쪽·오른쪽 쪽 번호 (표지 = 1쪽)  {il} {ir} 내지만 센 쪽 번호 (첫 펼침 = 01·02)
 //   {q} 질문  {lead} 답의 첫 문장
 
-export type DesignId = "minimal" | "magazine"; // 우표는 추후 작업 (06. DESIGN/03 우표 디자인)
+export type DesignId = "minimal" | "magazine" | "film" | "flight";
 export type LayoutId = "landscape" | "portrait" | "portrait2" | "square" | "photoStrip";
 
 export type Rect = [number, number, number, number];
@@ -295,8 +295,32 @@ magazine.back = {
       : { ...element, r: [...element.r] as Rect },
   ),
 };
-export const DESIGNS: Record<DesignId, Design> = { minimal, magazine };
-export const DESIGN_LIST: Design[] = [minimal, magazine];
+const filmPage = (side: "front" | "back"): PageDesign => ({
+  bg: BOOK_PAPER_COLOR,
+  els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: `/designs/film-cover-${side}.png` }],
+});
+const film: Design = {
+  id: "film",
+  name: "표지 디자인 1",
+  cover: filmPage("front"),
+  back: filmPage("back"),
+  layouts: magazine.layouts,
+};
+const flight: Design = {
+  ...film,
+  id: "flight",
+  name: "표지 디자인 2",
+  cover: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/flight-cover-front.jpg" }] },
+  back: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/flight-cover-back.jpg" }] },
+};
+
+export function isFixedArtCover(id: DesignId | undefined) {
+  return id === "film" || id === "flight";
+}
+
+export const DESIGNS: Record<DesignId, Design> = { minimal, magazine, film, flight };
+export const NEW_BOOK_DESIGN: DesignId = "film";
+export const DESIGN_LIST: Design[] = [DESIGNS[NEW_BOOK_DESIGN], flight];
 export const DEFAULT_DESIGN: DesignId = "minimal";
 
 export function designOf(id: DesignId | undefined): Design {

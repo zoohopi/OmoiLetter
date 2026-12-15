@@ -6,7 +6,7 @@ import { orderPdfRanges } from "./pdf-parts";
 import { mountCoverSpread, spineWidthMm } from "./cover-spread";
 import { BLEED_MM, BOOK_TRIM } from "../letter/rules";
 
-export const PDF_TEMPLATE_VERSION = 32;
+export const PDF_TEMPLATE_VERSION = 41;
 const running = new Set<string>();
 export async function renderOrderPdf(orderId: string, part: "all" | "cover" | "interior") {
   let stage = "브라우저 실행";
@@ -63,7 +63,11 @@ export async function renderOrderPdf(orderId: string, part: "all" | "cover" | "i
     if (part === "cover") {
       stage = "책등 포함 표지 펼침 PDF 생성";
       await page.evaluate(mountCoverSpread, { width: BOOK_TRIM.w, height: BOOK_TRIM.h, bleed: BLEED_MM, spine: spineWidthMm(pageCount - 2) });
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        const artwork = document.querySelector<HTMLImageElement>('.admin-cover-spread > img');
+        if (artwork) await artwork.decode();
+      });
     }
     return { buffer: await createPdf(), pageCount };
   } catch (error) {

@@ -3,6 +3,7 @@
 // 회원별 로컬 작업 캐시. 로그인한 계정의 원고는 Supabase에도 보관한다.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Draft } from "./types";
+import { NEW_BOOK_DESIGN } from "./designs";
 
 let accountUserId: string | null = null;
 const draftKey = () => accountUserId ? `omoi:draft:${accountUserId}` : "omoi:draft";
@@ -153,7 +154,7 @@ export function createDraft(): Draft {
     answers: {},
     photoByQuestion: {},
     coverPhotoId: null,
-    design: "minimal",
+    design: NEW_BOOK_DESIGN,
     createdAt: now,
     updatedAt: now,
   };

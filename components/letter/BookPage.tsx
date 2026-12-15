@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { beginDraftEdit, endDraftEdit, usePhotoUrl } from "@/lib/letter/store";
 import { BLEED_MM, trimOf } from "@/lib/letter/rules";
-import { designOf, layoutOf, photoPageDesign, PAGE_PT, TEXT_COVER_DESIGN, textCoverLines, type DesignId, type El, type LayoutId, type Rect, type TextStyle } from "@/lib/letter/designs";
+import { designOf, isFixedArtCover, layoutOf, photoPageDesign, PAGE_PT, TEXT_COVER_DESIGN, textCoverLines, type DesignId, type El, type LayoutId, type Rect, type TextStyle } from "@/lib/letter/designs";
 import type { BookSize, Draft, PhotoTransform } from "@/lib/letter/types";
 import { bookContent } from "@/lib/letter/bookContent";
 import PhotoSelection from "./PhotoSelection";
@@ -118,7 +118,7 @@ type Ctx = {
 export default function BookPage({ page, designOverride, design: designId, size, bleed = false, coverType, coverTitle, recipientName, anniversaryDate, coverEdit, photoUrls, coverPhotoTransform, photoTransform, photoFrame, photoAdjust, photoEdit, textEdit }: Props) {
   const design = designOverride ?? designOf(designId);
   const pd =
-    page.kind === "cover" ? coverType === "text" ? TEXT_COVER_DESIGN : design.cover : page.kind === "back" ? design.back : page.photoPage ? photoPageDesign(designId, page.layout, Boolean(page.answer.trim())) : layoutOf(design, page.layout)[page.side];
+    page.kind === "cover" ? coverType === "text" && !isFixedArtCover(design.id) ? TEXT_COVER_DESIGN : design.cover : page.kind === "back" ? design.back : page.photoPage ? photoPageDesign(designId, page.layout, Boolean(page.answer.trim())) : layoutOf(design, page.layout)[page.side];
 
   const style = {
     "--trim": `${trimOf(size).w}mm`,
