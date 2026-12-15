@@ -46,7 +46,7 @@ export async function renderOrderPdf(orderId: string, part: "all" | "cover" | "i
     await page.waitForFunction(() => document.querySelector('[data-print-ready="true"]') || document.querySelector("[data-print-error]"), null, { timeout: 60000 });
     if (await page.locator("[data-print-error]").count()) throw new AdminError((await page.locator("[data-print-error]").first().textContent()) || "주문 사진을 불러오지 못했어요.", 500);
     const pageCount = Number(await page.locator(".admin-print-book").getAttribute("data-page-count"));
-    if (!Number.isInteger(pageCount) || pageCount < 3 || pageCount > 100) throw new AdminError("PDF 페이지 구성을 확인해 주세요.", 500);
+    if (!Number.isInteger(pageCount) || pageCount < 3 || pageCount > 300) throw new AdminError("PDF 페이지 구성을 확인해 주세요.", 500);
     stage = "PDF 파일 생성";
     const ranges = orderPdfRanges(pageCount);
     const createPdf = async (pageRanges?: string) => {

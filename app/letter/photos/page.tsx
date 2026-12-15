@@ -9,6 +9,7 @@ import PhotoPages from "@/components/letter/PhotoPages";
 import { QUESTIONS } from "@/lib/letter/questions";
 import feeStyles from "./PhotoFee.module.css";
 import { pricePhotoPages } from "@/lib/account/payment-pricing";
+import { MAX_PHOTO_PAGES } from "@/lib/letter/rules";
 
 function PhotoThumbnail({ id, number }: { id: string; number: number }) {
   const url = usePhotoUrl(id);
@@ -52,10 +53,12 @@ export default function PhotosPage() {
 
   async function select(files: FileList | null) {
     if (!files?.length) return;
+    const room = MAX_PHOTO_PAGES - photoPages;
+    if (room <= 0) { setError(`사진은 ${MAX_PHOTO_PAGES}장까지 넣을 수 있어요.`); return; }
     setBusy(true); setError("");
     const prepared: string[] = [];
     try {
-      for (const file of Array.from(files)) {
+      for (const file of Array.from(files).slice(0, room)) {
         const { blob } = await prepareImage(file);
         const id = newId(); await putPhoto(id, blob); prepared.push(id);
       }
@@ -70,6 +73,7 @@ export default function PhotosPage() {
           step: "photos", editorStage: "photos" };
       });
       setSelectedPage(0);
+      if (files.length > room) setError(`사진은 ${MAX_PHOTO_PAGES}장까지 넣을 수 있어서 앞의 ${room}장만 넣었어요.`);
     } catch {
       await Promise.all(prepared.map((id) => deletePhoto(id).catch(() => {})));
       setError("사진을 열지 못했어요. JPG나 PNG 사진으로 다시 선택해 주세요.");

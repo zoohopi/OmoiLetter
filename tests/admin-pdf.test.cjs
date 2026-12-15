@@ -14,7 +14,7 @@ test("cover and interior page ranges keep the first and last pages out of the in
   assert.equal(orderPdfRanges(3).interior,"2");
   assert.equal(orderPdfRanges(20).cover,"1,20");
   assert.equal(orderPdfRanges(20).interior,"2-19");
-  for (const count of [0,2,101,3.5,NaN]) assert.throws(() => orderPdfRanges(count));
+  for (const count of [0,2,301,3.5,NaN]) assert.throws(() => orderPdfRanges(count));
 });
 
 test("Chromium produces a two-page cover and four-page interior from a six-page book", {skip:process.platform!=="win32"}, async () => {

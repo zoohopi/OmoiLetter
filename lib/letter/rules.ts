@@ -3,6 +3,7 @@ import type { BookSize, Draft } from "./types";
 
 export const MIN_ANSWERS = 5; // 무선 제본 최소 낱장 5장 = 펼침 5세트 (05. INTERVIEW.md 3장)
 export const MAX_ANSWER_LENGTH = 500;
+export const MAX_PHOTO_PAGES = 100; // 내지 사진 최대 장수 (편지 전용 페이지 제외)
 export const PRODUCTION_DAYS = 4; // 원고 확정 후 제작+배송 (00. BRAND.md 2-3)
 
 // 실제 책 크기 (mm). 재단여백·안전영역은 티프린트 제작가이드 기준 각 3mm.
@@ -64,8 +65,9 @@ export function checkReady(draft: Draft) {
   if (draft.anniversaryDate && isPastDeadline(draft.anniversaryDate) && !draft.lateAccepted)
     problems.push("기념일 이후 도착에 동의가 필요해요.");
   if (draft.bookPhotos) {
-    // 최소 9장만 확인 (최대 없음. 30장부터 가격 증가는 결제 페이지에서 처리 예정)
-    if (draft.bookPhotos.filter((p) => p.photoId).length < 9) problems.push("내지 사진은 9장 이상 골라 주세요.");
+    const photoCount = draft.bookPhotos.filter((p) => p.photoId).length;
+    if (photoCount < 9) problems.push("내지 사진은 9장 이상 골라 주세요.");
+    if (photoCount > MAX_PHOTO_PAGES) problems.push(`내지 사진은 ${MAX_PHOTO_PAGES}장까지 넣을 수 있어요.`);
     if (draft.bookPhotos.some((p) => !p.photoId && !(draft.letters ?? []).some((l) => l.pageId === p.id))) problems.push("사진이 비어 있는 펼침에 사진을 넣어 주세요.");
     if (!answered.length) problems.push("편지를 한 편 이상 써 주세요.");
     if ((draft.letters ?? []).some((l) => l.pageId && (!l.question.trim() || !l.answer.trim() || !draft.bookPhotos!.some((p) => p.id === l.pageId))))
