@@ -5,7 +5,7 @@ import type { Draft } from "@/lib/letter/types";
 import { MAX_ANSWER_LENGTH } from "@/lib/letter/rules";
 import { movePage } from "@/lib/letter/reorder";
 import { updateDraft } from "@/lib/letter/store";
-import { setQuestionPhoto } from "@/lib/letter/photoActions";
+import { setQuestionPhoto, setVideoTitle } from "@/lib/letter/photoActions";
 import BookPage, { buildInnerPages } from "./BookPage";
 import ScaledPage from "./ScaledPage";
 import { LetterPaperOptions } from "./LetterPaperPicker";
@@ -92,6 +92,7 @@ export default function PhotoPages({ draft, index, onSelect, editable = true, pl
             onDrop={(e) => {const pageId=e.dataTransfer.getData("application/x-omoi-page");if(pageId && canReorder){e.preventDefault();e.stopPropagation();moveTo(pageId,id);setDraggingId(null);setMoveTargetId(null);return;}const letterId=e.dataTransfer.getData("application/x-omoi-letter");if(!letterId||!onPlaceLetter)return;e.preventDefault();onPlaceLetter(letterId,id);onDropHover?.(null);}}>
             {renderLetterPage && page.kind === "leaf" && draft.letters?.some(letter => letter.pageId === id) ? renderLetterPage(page) : <ScaledPage><BookPage page={page} design={draft.design} size={draft.bookSize} recipientName={draft.recipientName} anniversaryDate={draft.anniversaryDate}
               {...photoEditorProps(draft, id, editable && editingId === id && n === selected ? "image" : null, (mode) => { onSelect(n); setEditingId(mode ? id : null); }, editable)}
+              onVideoTitleChange={editable && page.kind === "leaf" && page.video ? title => setVideoTitle(id, title) : undefined}
               textEdit={letter ? {
                 maxLength: MAX_ANSWER_LENGTH,
                 placeholder: "",
@@ -132,7 +133,7 @@ export default function PhotoPages({ draft, index, onSelect, editable = true, pl
               setEditingId(null);
             }}>이 페이지 삭제</button>
           </div>
-          {!letter && <PhotoTools draft={draft} scope={id} mode={editingId === id ? "image" : null} setMode={(mode) => setEditingId(mode ? id : null)} />}
+          {!letter && !page.video && <PhotoTools draft={draft} scope={id} mode={editingId === id ? "image" : null} setMode={(mode) => setEditingId(mode ? id : null)} />}
         </div>;
       })()}
     </div>)}

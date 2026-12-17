@@ -1,3 +1,4 @@
+import { isFixedArtCover, isPersonalCover } from "./designs";
 import { QUESTIONS } from "./questions";
 import type { BookSize, Draft } from "./types";
 
@@ -61,9 +62,6 @@ export function answeredQuestions(draft: Draft) {
 export function checkReady(draft: Draft) {
   const answered = answeredQuestions(draft);
   const problems: string[] = [];
-  if (!draft.recipientName.trim() || !draft.anniversaryDate) problems.push("받는 분과 기념일을 알려 주세요.");
-  if (draft.anniversaryDate && isPastDeadline(draft.anniversaryDate) && !draft.lateAccepted)
-    problems.push("기념일 이후 도착에 동의가 필요해요.");
   if (draft.bookPhotos) {
     const photoCount = draft.bookPhotos.filter((p) => p.photoId).length;
     if (photoCount < 9) problems.push("내지 사진은 9장 이상 골라 주세요.");
@@ -82,5 +80,6 @@ export function checkReady(draft: Draft) {
 
 // 표지 사진은 시작 화면에서 따로 고른다.
 export function hasValidCover(draft: Draft) {
-  return draft.coverType === "text" || Boolean(draft.coverPhotoId);
+  if (isPersonalCover(draft.design)) return Boolean(draft.coverPhotoId);
+  return isFixedArtCover(draft.design) || draft.coverType === "text" || Boolean(draft.coverPhotoId);
 }

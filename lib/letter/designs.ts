@@ -6,8 +6,8 @@
 //   {pl} {pr} 펼침의 왼쪽·오른쪽 쪽 번호 (표지 = 1쪽)  {il} {ir} 내지만 센 쪽 번호 (첫 펼침 = 01·02)
 //   {q} 질문  {lead} 답의 첫 문장
 
-export type DesignId = "minimal" | "magazine" | "film" | "flight";
-export type LayoutId = "landscape" | "portrait" | "portrait2" | "square" | "photoStrip";
+export type DesignId = "minimal" | "magazine" | "film" | "flight" | "lp" | "square-cover";
+export type LayoutId = "landscape" | "portrait" | "portrait2" | "square" | "photoStrip" | "youtube";
 
 export type Rect = [number, number, number, number];
 type Font = "serif" | "sans" | "arial" | "pre" | "hand" | "logo";
@@ -137,11 +137,10 @@ const magazine: Design = {
   cover: {
     bg: GC,
     els: [
-      { t: "photo", r: [0, 0, 398, PAGE_PT] },
-      { t: "text", r: [422, 44, 582, 144], text: "Omoi\nLetter", s: gSerif(29, 32) },
-      { t: "text", r: [422, 180, 572, 290], text: "A LETTER FOR YOU\n{coverTitle}", s: gSerif(9, 17) },
-      { t: "text", r: [422, 505, 572, 535], text: "To. {name}", s: gSerif(13, 19) },
-      { t: "text", r: [422, 535, 572, 555], text: "{date}", s: gArial(11, 15.8, { track: 80 }) },
+      { t: "photo", r: [72, 41, 526, 495] },
+      { t: "text", r: [72, 510, 526, 570], text: "{coverTitle}", s: gSerif(23, 27) },
+      { t: "text", r: [535, 41, 555, 139], text: "{date}", s: gArial(9, 12, { track: 80, vertical: true }) },
+      { t: "text", r: [535, 145, 555, 344], text: "To. {name}", s: gSerif(10, 14, { vertical: true }) },
     ],
   },
   back: {
@@ -314,13 +313,33 @@ const flight: Design = {
   back: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/flight-cover-back.jpg" }] },
 };
 
-export function isFixedArtCover(id: DesignId | undefined) {
-  return id === "film" || id === "flight";
+const lp: Design = {
+  ...film,
+  id: "lp",
+  name: "표지 디자인 3",
+  cover: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/lp-cover-front.jpg" }, { t: "photo", r: [35.76, 215.77, 558.75, 531.39] }] },
+  back: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/lp-cover-back.jpg" }] },
+};
+
+const squareCover: Design = {
+  ...film,
+  id: "square-cover",
+  name: "표지 디자인 4",
+  cover: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/square-cover-front.jpg" }, { t: "photo", r: [64.32, 35.28, 529.94, 476.20] }] },
+  back: { bg: BOOK_PAPER_COLOR, els: [{ t: "img", r: [0, 0, PAGE_PT, PAGE_PT], src: "/designs/square-cover-back.jpg" }] },
+};
+
+export function isPersonalCover(id: DesignId | undefined) {
+  return id === "lp" || id === "square-cover";
 }
 
-export const DESIGNS: Record<DesignId, Design> = { minimal, magazine, film, flight };
+export function isFixedArtCover(id: DesignId | undefined) {
+  return id === "film" || id === "flight" || id === "lp" || id === "square-cover";
+}
+
+export const DESIGNS: Record<DesignId, Design> = { minimal, magazine, film, flight, lp, "square-cover": squareCover };
 export const NEW_BOOK_DESIGN: DesignId = "film";
-export const DESIGN_LIST: Design[] = [DESIGNS[NEW_BOOK_DESIGN], flight];
+export const DESIGN_LIST: Design[] = [DESIGNS[NEW_BOOK_DESIGN], flight, lp, squareCover];
 export const DEFAULT_DESIGN: DesignId = "minimal";
 
 export function designOf(id: DesignId | undefined): Design {
@@ -333,7 +352,15 @@ export function coverShowsName(id: DesignId | undefined) {
 }
 
 // 고른 레이아웃이 이 디자인에 없으면 같은 방향의 첫 번째 것으로 (가로 2 → 가로)
+const youtubeCardHeight = (PAGE_PT - 66) * 765 / 1800;
+export const YOUTUBE_CARD_RECT: Rect = [33, (PAGE_PT - youtubeCardHeight) / 2, PAGE_PT - 33, (PAGE_PT + youtubeCardHeight) / 2];
+const youtubeSide: PageDesign = { bg: BOOK_PAPER_COLOR, els: [{ t: "photo", r: YOUTUBE_CARD_RECT }] };
+export const YOUTUBE_LAYOUT: Layout = {
+  id: "youtube", label: "유튜브", photoSide: "right", left: youtubeSide, right: youtubeSide,
+};
+
 export function layoutOf(design: Design, id: LayoutId | undefined): Layout {
+  if (id === "youtube") return YOUTUBE_LAYOUT;
   const want = id === "square" ? "portrait2" : id ?? "portrait";
   return (
     design.layouts.find((l) => l.id === want) ??

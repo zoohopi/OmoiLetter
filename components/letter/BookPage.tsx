@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { beginDraftEdit, endDraftEdit, usePhotoUrl } from "@/lib/letter/store";
 import { BLEED_MM, trimOf } from "@/lib/letter/rules";
-import { designOf, isFixedArtCover, layoutOf, photoPageDesign, PAGE_PT, TEXT_COVER_DESIGN, textCoverLines, type DesignId, type El, type LayoutId, type Rect, type TextStyle } from "@/lib/letter/designs";
+import { designOf, isFixedArtCover, isPersonalCover, layoutOf, photoPageDesign, PAGE_PT, YOUTUBE_CARD_RECT, TEXT_COVER_DESIGN, textCoverLines, type DesignId, type El, type LayoutId, type Rect, type TextStyle } from "@/lib/letter/designs";
 import type { BookSize, Draft, PhotoTransform } from "@/lib/letter/types";
 import { bookContent } from "@/lib/letter/bookContent";
 import PhotoSelection from "./PhotoSelection";
@@ -29,6 +29,7 @@ export type PageSpec =
       answer: string;
       qid?: string;
       photoPage?: boolean;
+      video?: { title: string };
       letterPaper?: 1 | 2 | 3;
     };
 
@@ -40,8 +41,8 @@ export function buildInnerPages(draft: Draft): PageSpec[] {
   const design = designOf(draft.design);
   const pages: PageSpec[] = [];
   if (draft.bookPhotos) return bookContent(draft).map((q, i) => ({
-    kind: "leaf", side: i % 2 === 0 ? "left" : "right", layout: layoutOf(design, draft.photoLayout?.[q.id]).id,
-    no: i + 1, photoId: q.photoId || null, question: q.question, answer: q.answer, qid: q.id, photoPage: true, letterPaper:q.letterPaper,
+    kind: "leaf", side: i % 2 === 0 ? "left" : "right", layout: layoutOf(design, q.video ? "youtube" : draft.photoLayout?.[q.id]).id,
+    no: i + 1, photoId: q.photoId || null, question: q.question, answer: q.answer, qid: q.id, photoPage: true, letterPaper:q.letterPaper, video: q.video,
   }));
   let no = 0;
   for (const q of bookContent(draft)) {
@@ -76,6 +77,7 @@ type Props = {
   photoTransform?: PhotoTransform;
   photoFrame?: PhotoTransform;
   photoAdjust?: PhotoAdjust;
+  onVideoTitleChange?: (title: string) => void;
   coverEdit?: CoverEdit;
   /** 사진 칸에 바로 사진을 넣을 때 */
   photoEdit?: { onPhoto: (file: File) => void; busy?: boolean };
@@ -90,13 +92,14 @@ export type CoverEdit = {
   onPhotoTransform?: (value: PhotoTransform) => void;
   onPhoto: (file: File) => void;
   onTitle?: (value: string) => void;
-  onName: (value: string) => void;
-  onDate: (value: string) => void;
-  minDate: string;
+  onName?: (value: string) => void;
+  onDate?: (value: string) => void;
+  minDate?: string;
   busy?: boolean;
 };
 
 type Ctx = {
+  personalCover?: boolean;
   bleedPt: number;
   coverTitle?: string;
   name: string;
@@ -110,12 +113,13 @@ type Ctx = {
   photoTransform?: PhotoTransform;
   photoFrame?: PhotoTransform;
   photoAdjust?: PhotoAdjust;
+  onVideoTitleChange?: (title: string) => void;
   coverEdit?: CoverEdit;
   photoEdit?: Props["photoEdit"];
   textEdit?: Props["textEdit"];
 };
 
-export default function BookPage({ page, designOverride, design: designId, size, bleed = false, coverType, coverTitle, recipientName, anniversaryDate, coverEdit, photoUrls, coverPhotoTransform, photoTransform, photoFrame, photoAdjust, photoEdit, textEdit }: Props) {
+export default function BookPage({ page, designOverride, design: designId, size, bleed = false, coverType, coverTitle, recipientName, anniversaryDate, coverEdit, photoUrls, coverPhotoTransform, photoTransform, photoFrame, photoAdjust, photoEdit, textEdit, onVideoTitleChange }: Props) {
   const design = designOverride ?? designOf(designId);
   const pd =
     page.kind === "cover" ? coverType === "text" && !isFixedArtCover(design.id) ? TEXT_COVER_DESIGN : design.cover : page.kind === "back" ? design.back : page.photoPage ? photoPageDesign(designId, page.layout, Boolean(page.answer.trim())) : layoutOf(design, page.layout)[page.side];
@@ -129,6 +133,7 @@ export default function BookPage({ page, designOverride, design: designId, size,
   } as CSSProperties;
 
   const ctx: Ctx = {
+    personalCover: page.kind === "cover" && isPersonalCover(design.id),
     bleedPt: bleed ? BLEED_MM * PAGE_PT / trimOf(size).w : 0,
     photoUrls,
     coverTitle,
@@ -156,7 +161,7 @@ export default function BookPage({ page, designOverride, design: designId, size,
 
   return (
     <div className={`bp tp tp--${design.id} tp--${page.kind}`} style={style}>
-      {page.kind === "leaf" && page.letterPaper && page.answer.trim() ? <LetterStationery paper={page.letterPaper} question={page.question} answer={page.answer} edit={textEdit}/> : pd.els.filter(el => !isLeaf || el.t !== "text" || !/\{(?:no|il|ir|pl|pr)\}\s+OMOI (?:PHOTO|LETTER)/.test(el.text)).map((el, i) => (
+      {page.kind === "leaf" && page.video ? <YouTubePage title={page.video.title} ctx={ctx} onTitleChange={onVideoTitleChange} /> : page.kind === "leaf" && page.letterPaper && page.answer.trim() ? <LetterStationery paper={page.letterPaper} question={page.question} answer={page.answer} edit={textEdit}/> : pd.els.filter(el => !isLeaf || el.t !== "text" || !/\{(?:no|il|ir|pl|pr)\}\s+OMOI (?:PHOTO|LETTER)/.test(el.text)).map((el, i) => (
         <Element key={i} el={el} ctx={ctx} />
       ))}
       {page.kind === "leaf" && <Element ctx={{ ...ctx, no: pageNumber }} el={{
@@ -167,6 +172,50 @@ export default function BookPage({ page, designOverride, design: designId, size,
       }} />}
     </div>
   );
+}
+
+function YouTubePage({ title, ctx, onTitleChange }: { title: string; ctx: Ctx; onTitleChange?: (title: string) => void }) {
+  const stored = usePhotoUrl(ctx.photoUrls ? null : ctx.photoId);
+  const url = ctx.photoUrls ? ctx.photoUrls[ctx.photoId ?? ""] : stored;
+  const [editingTitle, setEditingTitle] = useState(false);
+  const cardScale = (YOUTUBE_CARD_RECT[2] - YOUTUBE_CARD_RECT[0]) / 1800;
+  const qrSize = 185 * cardScale;
+  const labelTop = YOUTUBE_CARD_RECT[3] + 6;
+  const labelStyle = box([55, labelTop, PAGE_PT - 55, labelTop + qrSize]);
+  return <>
+    {/* eslint-disable-next-line @next/next/no-img-element -- draft blob and order asset */}
+    {url && <img className="tp-youtube-card" src={url} alt="유튜브 썸네일" style={box(YOUTUBE_CARD_RECT)} />}
+    <div className="tp-youtube-caption" style={labelStyle}>
+    {url && <div className="tp-youtube-qr" style={{ width: `calc(var(--pt) * ${qrSize})`, height: `calc(var(--pt) * ${qrSize})` }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- crop the stored card to show its QR */}
+      <img src={url} alt="유튜브 영상으로 연결하는 QR 코드" style={{
+        width: `calc(var(--pt) * ${1800 * cardScale})`,
+        height: `calc(var(--pt) * ${765 * cardScale})`,
+        left: `calc(var(--pt) * ${-1592 * cardScale})`,
+        top: `calc(var(--pt) * ${-580 * cardScale})`,
+      }} />
+    </div>}
+    {editingTitle && onTitleChange ? (
+      <div className="tp-youtube-title">
+        <textarea autoFocus aria-label="영상 제목 편집" maxLength={300} defaultValue={title}
+          onBlur={e => { setEditingTitle(false); onTitleChange(e.currentTarget.value); }}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); }
+            if (e.key === "Escape") { e.currentTarget.value = title; e.currentTarget.blur(); }
+          }} />
+      </div>
+    ) : onTitleChange ? (
+      <button className="tp-youtube-title" type="button" aria-label="영상 제목 수정"
+        onDoubleClick={() => setEditingTitle(true)}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditingTitle(true); }
+        }}>
+        {title || <span>더블클릭해 제목 넣기</span>}
+      </button>
+    ) : title && <div className="tp-youtube-title">{title}</div>}
+    </div>
+  </>;
 }
 
 /* ---------------- 배치 ---------------- */
@@ -312,7 +361,7 @@ function PhotoSlot({ r, ctx }: { r: Rect; ctx: Ctx }) {
   // Size the full image itself, not an already-cropped object-fit box.
   const imageWidth = Math.max(width, height * ratio), imageHeight = imageWidth / ratio;
   // 사진이 프레임보다 작아 생긴 빈 곳은 페이지 색 그대로 둔다 (인쇄 시 투톤 방지). 빈 프레임만 회색 안내.
-  const photoStyle: CSSProperties = { ...box(r), ...(url ? { background: "transparent" } : null) };
+  const photoStyle: CSSProperties = { ...box(r), ...(url || ctx.personalCover ? { backgroundColor: "transparent" } : null) };
   const imageStyle: CSSProperties = {
     inset: "auto", width: `calc(var(--pt) * ${imageWidth})`, height: `calc(var(--pt) * ${imageHeight})`,
     left: `calc(50% - var(--pt) * ${imageWidth / 2})`, top: `calc(50% - var(--pt) * ${imageHeight / 2})`,
@@ -327,9 +376,23 @@ function PhotoSlot({ r, ctx }: { r: Rect; ctx: Ctx }) {
   ) : (
     <span className="tp-photo__empty">{edit ? (edit.busy ? "넣는 중…" : ctx.coverEdit ? "표지 사진을 넣어주세요!" : "+ 사진 넣기") : "사진"}</span>
   );
+  if (ctx.personalCover && ctx.coverEdit && !url) {
+    return <div className="tp-photo tp-cover-upload tp-personal-photo" style={photoStyle}>
+      <button className="tp-cover-upload__button" type="button" disabled={edit?.busy} onClick={() => uploadInput.current?.click()}>
+        {edit?.busy ? "넣는 중…" : "+ 내 사진 넣기"}
+      </button>
+      <input ref={uploadInput} type="file" accept="image/*" hidden aria-label="내 사진 고르기" disabled={edit?.busy}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) edit?.onPhoto(file);
+          event.target.value = "";
+        }} />
+    </div>;
+  }
   if (!edit) {
+    if (ctx.personalCover && !url) return null;
     return (
-      <div className="tp-photo" style={photoStyle}>
+      <div className="tp-photo" data-personal-cover-photo={ctx.personalCover || undefined} style={photoStyle}>
         {img}
       </div>
     );
@@ -412,7 +475,7 @@ function CoverField({ token, ctx }: { token: string; ctx: Ctx }) {
   const date = token === "{date}" || token === "{dateDot}";
   const label = title ? "표지 제목" : date ? "기념일" : "받으시는 분 성함";
   const value = title ? ctx.coverTitle ?? "말하지 못한 마음을,\n한 권의 편지로." : date ? ctx.date : ctx.name;
-  const change = (value: string) => title ? edit.onTitle?.(value) : date ? edit.onDate(value) : edit.onName(value);
+  const change = (value: string) => title ? edit.onTitle?.(value) : date ? edit.onDate?.(value) : edit.onName?.(value);
   const style: CSSProperties = { font: "inherit", color: "inherit", textAlign: "inherit", lineHeight: "inherit", letterSpacing: "inherit", padding: 0, border: 0, borderRadius: 0, background: "transparent", boxSizing: "border-box", maxWidth: "100%" };
   if (!editing) return <span role="button" tabIndex={0} aria-label={label + " 수정"} onDoubleClick={() => setEditing(true)} onKeyDown={e => { if(e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditing(true); } }} style={{ cursor: "text" }}>{fill(token, ctx)}</span>;
   const common = { autoFocus: true, value, "aria-label": label, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(e.target.value), onBlur: () => setEditing(false), onKeyDown: (e: React.KeyboardEvent) => { if(e.key === "Escape" || (!title && e.key === "Enter")) setEditing(false); } };

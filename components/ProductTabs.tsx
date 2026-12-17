@@ -9,7 +9,7 @@ const REVIEWS = [
 ];
 const DIST = [["아주 좋아요", 100], ["만족해요", 0], ["보통이에요", 0], ["그저그래요", 0], ["아쉬워요", 0]] as const;
 const QNA = [
-  { q: "편지책은 몇 페이지인가요?", a: "30페이지 기준이에요. 편지 길이와 사진 수에 따라 달라질 수 있어요." },
+  { q: "편지책은 몇 페이지인가요?", a: "사진 30페이지가 기본이며 편지 전용 페이지는 제외해요." },
   { q: "제작과 배송은 얼마나 걸리나요?", a: "주문 후 제작에 4~5일, 배송에 1~2일 정도 걸려요. 받으실 날짜 7일 전까지 주문해 주세요." },
   { q: "주문 전에 미리 볼 수 있나요?", a: "네, 완성한 편지책을 사진으로 먼저 받아 보고 주문할 수 있어요." },
 ];
@@ -33,7 +33,7 @@ export default function ProductTabs() {
     {tab === 1 && <div role="tabpanel" className="ptabs__detail">
       <h3>사진과 마음이 담긴 한 권의 편지책</h3>
       <img className="ptabs__hero" src="/product-book/cover.png" alt="오모이레터 편지책 표지" />
-      <dl><dt>구성</dt><dd>편지 + 사진, 30페이지 기준</dd><dt>가격</dt><dd>소프트커버 35,000원</dd><dt>제작</dt><dd>사진 배치 → 편지 작성 → 편지 배치 → 미리보기 → 주문</dd><dt>배송</dt><dd>제작 4~5일 + 배송 1~2일<br /><b>받으실 날짜 7일 전까지 주문해 주세요.</b></dd></dl>
+      <dl><dt>구성</dt><dd>사진 30페이지 기준 · 편지 전용 페이지 제외</dd><dt>가격</dt><dd>소프트커버 35,000원<br />사진 10페이지 추가당 5,000원 · 배송비 3,000원</dd><dt>제작</dt><dd>사진 배치 → 편지 작성 → 편지 배치 → 미리보기 → 주문</dd><dt>배송</dt><dd>제작 4~5일 + 배송 1~2일<br /><b>받으실 날짜 7일 전까지 주문해 주세요.</b></dd></dl>
     </div>}
     {tab === 2 && <div role="tabpanel" className="ptabs__qna">
       {QNA.map(x => <details key={x.q}><summary>Q. {x.q}</summary><p>A. {x.a}</p></details>)}

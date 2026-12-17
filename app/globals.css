@@ -287,7 +287,8 @@ button {
 .hook__line:nth-child(3) { animation-delay: 2.3s; }
 
 .hook__question {
-  font-size: 17px;
+  font-family: var(--font-title), cursive;
+  font-size: 26.52px;
   color: var(--cream-dim);
   opacity: 0;
   animation: appear 1.6s var(--ease) 3.4s forwards;
@@ -2716,9 +2717,9 @@ body {
 /* 편지팁 튜토리얼: 카드 둘레만 밝게 두고 화면을 어둡게 (클릭은 통과) */
 .guide-spotlight { position: fixed; z-index: 90; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(14, 15, 26, 0.78); animation: guide-dim .6s ease .7s both; }
 @keyframes guide-dim { from { box-shadow: 0 0 0 200vmax rgba(14, 15, 26, 0); } }
-#p01 + #p03 { margin-block-start: calc(clamp(-240px, -25svh, -80px) + 8px); }
+#p01 + #p03 { margin-block-start: calc(clamp(-240px, -25svh, -80px) + 40px); }
 @media (min-width: 768px) {
-  #p01 + #p03 { margin-block-start: calc(clamp(-240px, -22svh, -80px) + 8px); }
+  #p01 + #p03 { margin-block-start: calc(clamp(-240px, -22svh, -80px) + 40px); }
 }
 .headline.guide-handwritten-heading { font-family: var(--font-title), cursive; font-weight: 400; }
 .guide-tutorial__prompt { margin: 0; text-align: center; color: var(--cream); font: 400 27px/1.35 var(--font-title), cursive; }
@@ -2792,6 +2793,85 @@ body {
   width: min(936px, 67.68vw);
   filter: drop-shadow(0 0 14px rgba(246, 201, 165, 0.55));
   translate: -50% 0;
+}
+
+.omoi-home .hook__lines.reveal {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+#p01 .hook__lines {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 42px);
+  gap: 0;
+  background: #f5f4f1 url("/handwriting/story-letter-cover-texture.jpg") center / cover no-repeat;
+  box-shadow: 0 12px 28px #17171c38;
+}
+
+#p01 .hook__line {
+  padding-inline: 8px;
+  border-bottom: 1px solid #38332b55;
+  color: #282520;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(24px, 7vw, 46px);
+  text-shadow: none;
+}
+
+.hook__typed {
+  display: inline-block;
+  font-feature-settings: "halt" off;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hook__typed,
+  .hook__pause span {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .hook__lines.is-in .hook__typed {
+    animation: hook-type .6s steps(3, end) .2s both;
+  }
+
+  .hook__lines.is-in .hook__typed + .hook__typed {
+    animation-delay: 1s;
+  }
+
+  .hook__lines.is-in .hook__pause span {
+    display: inline-block;
+    animation: hook-type .48s steps(4, end) 2.9s both;
+  }
+
+  .hook__pause::after {
+    content: "";
+    position: absolute;
+    width: 2px;
+    height: .65em;
+    top: .28em;
+    left: 0;
+    background: var(--peach);
+    opacity: 0;
+  }
+
+  .hook__pause {
+    display: inline-block;
+    position: relative;
+  }
+
+  .hook__lines.is-in .hook__pause::after {
+    animation: hook-caret .43s step-end 3 1.6s;
+  }
+}
+
+@keyframes hook-type {
+  to { clip-path: inset(0); }
+}
+
+@keyframes hook-caret {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 /* 좌측 상단 로고 — 모든 페이지 같은 텍스트 로고 (글자색을 따라간다) */

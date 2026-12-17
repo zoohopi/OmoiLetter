@@ -3,7 +3,7 @@
 import type { PageSpec } from "@/components/letter/BookPage";
 import type { DesignId, LayoutId } from "./designs";
 
-export const SAMPLE_DESIGN: DesignId = "magazine";
+export const SAMPLE_DESIGN = "magazine" satisfies DesignId;
 export const SAMPLE_NAME = "지은";
 export const SAMPLE_DATE = "2026-12-24";
 export const SAMPLE_COVER = "/sample/mag-cover.jpg";

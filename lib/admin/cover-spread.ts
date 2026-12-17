@@ -11,6 +11,8 @@ export function mountCoverSpread(spec: { width: number; height: number; bleed: n
   if (!book || !leaves || leaves.length < 2) throw new Error('Cover pages missing');
   const front = leaves[0].cloneNode(true) as HTMLElement;
   const back = leaves[leaves.length - 1].cloneNode(true) as HTMLElement;
+  const isSquareCover = front.classList.contains('tp--square-cover');
+  const isLp = front.classList.contains('tp--lp');
   const isFlight = front.classList.contains('tp--flight');
   const isFilm = front.classList.contains('tp--film');
   const spineWidth = spec.spine;
@@ -22,20 +24,48 @@ export function mountCoverSpread(spec: { width: number; height: number; bleed: n
   document.body.append(style);
   const spread = document.createElement('div');
   spread.className = 'admin-cover-spread';
-  if (isFilm || isFlight) {
-    const artwork = document.createElement('img');
-    artwork.src = isFlight ? '/designs/flight-cover-spread.jpg' : '/designs/film-cover-poster-436.jpg';
-    const artworkWidth = isFlight ? 438.3 : 436;
-    spread.style.position = 'relative';
+  if (isFilm || isFlight || isLp || isSquareCover) {
+    const source = isSquareCover ? '/designs/square-cover-spread.jpg' : isLp ? '/designs/lp-cover-spread.jpg' : isFlight ? '/designs/flight-cover-spread.jpg' : '/designs/film-cover-poster-436.jpg';
+    const sourceWidth = isFlight || isLp || isSquareCover ? 438.3 : 436;
+    const panelWidth = spec.width + spec.bleed;
+    const sourceSpineWidth = sourceWidth - panelWidth * 2;
     spread.dataset.spineMm = String(spineWidth);
-    artwork.style.cssText = `display:block;position:absolute;right:0;top:0;width:${artworkWidth}mm;max-width:none;height:100%`;
-    if (width > artworkWidth) {
-      // Mirror the artwork beyond its left edge to fill any additional back-cover bleed.
-      const extension = document.createElement('div');
-      extension.style.cssText = `position:absolute;right:${artworkWidth}mm;top:0;width:${width - artworkWidth}mm;height:100%;transform:scaleX(-1);background:url("${artwork.src}") left top / ${artworkWidth}mm 100% no-repeat`;
-      spread.append(extension);
+    // Chromium can round the paper and the artwork to different pixel grids.
+    // Extend only the artwork past the bottom edge; the PDF page size stays put.
+    const paintHeight = height + 0.4;
+    Object.assign(spread.style, { position: 'fixed', left: '0', top: '0', height: `${paintHeight}mm` });
+
+    // Anchor both panels to their trim edges. Only the center strip is scaled.
+    const regions = [
+      { side: 'back', width: panelWidth, sourceLeft: 0, scale: 1 },
+      { side: 'spine', width: spineWidth, sourceLeft: panelWidth, scale: spineWidth / sourceSpineWidth },
+      { side: 'front', width: panelWidth, sourceLeft: sourceWidth - panelWidth, scale: 1 },
+    ];
+    for (const region of regions) {
+      const panel = document.createElement('div');
+      panel.className = 'admin-cover-panel';
+      panel.dataset.coverSide = region.side;
+      panel.style.width = `${region.width}mm`;
+      panel.style.height = `${paintHeight}mm`;
+
+      const artwork = document.createElement('img');
+      artwork.src = source;
+      artwork.alt = '';
+      artwork.style.cssText = `display:block;position:absolute;left:-${region.sourceLeft * region.scale}mm;top:0;width:${sourceWidth * region.scale}mm;max-width:none;height:${height}mm`;
+      const bottomBleed = artwork.cloneNode() as HTMLImageElement;
+      bottomBleed.style.top = `${height}mm`;
+      bottomBleed.style.transform = 'scaleY(-1)';
+      panel.append(artwork, bottomBleed);
+      if (region.side === 'front' && (isLp || isSquareCover)) {
+        const photo = front.querySelector('[data-personal-cover-photo]');
+        if (photo) {
+          front.replaceChildren(photo);
+          Object.assign(front.style, { left: '-' + spec.bleed + 'mm', background: 'transparent' });
+          panel.append(front);
+        }
+      }
+      spread.append(panel);
     }
-    spread.append(artwork);
   } else for (const [index, leaf] of [front, back].entries()) {
     const panel = document.createElement('div');
     panel.className = 'admin-cover-panel';

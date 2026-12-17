@@ -111,10 +111,13 @@ export default function Home() {
         <section id="p01" className="page hook">
           <div className="inner">
             <h2 className="headline">내 진심을 멋있게 전하고 싶은데...</h2>
-            <div className="hook__lines" aria-label="고마워. 사랑해.">
-              <p className="hook__line">고마워.</p>
-              <p className="hook__line">사랑해.</p>
-            </div>
+            <Reveal className="hook__lines">
+              <p className="hook__line">
+                <span className="hook__typed">고마워</span>{" "}
+                <span className="hook__typed">사랑해</span>{" "}
+                <span className="hook__pause" aria-hidden="true"><span>....</span></span>
+              </p>
+            </Reveal>
             <p className="hook__question">
               막상 편지를 써보면<br />매번 같은 말만 떠올라요.<br /><br />어떻게 쓰면<br />내 마음이 조금 더 잘 전해질까요?
             </p>

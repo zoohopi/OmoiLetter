@@ -16,6 +16,14 @@ export async function setQuestionPhoto(qid: string, file: File) {
   });
 }
 
+export function setVideoTitle(pageId: string, title: string) {
+  updateDraft(draft => ({
+    bookPhotos: draft.bookPhotos?.map(page => page.id === pageId && page.video
+      ? { ...page, video: { title: title.trim().slice(0, 300) } }
+      : page),
+  }));
+}
+
 export async function setCoverPhoto(file: File) {
   const { blob } = await prepareImage(file);
   const id = newId();

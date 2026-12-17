@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useDraftGuard } from "@/lib/letter/guard";
 import PhotoPages from "@/components/letter/PhotoPages";
 import { submitDraft, updateDraft } from "@/lib/letter/store";
-import { setCoverPhoto, setQuestionPhoto } from "@/lib/letter/photoActions";
-import { BOOK_LABEL, checkReady, MAX_ANSWER_LENGTH, todayString } from "@/lib/letter/rules";
+import { setCoverPhoto, setQuestionPhoto, setVideoTitle } from "@/lib/letter/photoActions";
+import { BOOK_LABEL, checkReady, MAX_ANSWER_LENGTH } from "@/lib/letter/rules";
 import BookPage, { buildInnerPages, sideOf, type PageSpec } from "@/components/letter/BookPage";
 import { photoEditorProps } from "@/components/letter/PhotoTools";
 import ScaledPage from "@/components/letter/ScaledPage";
@@ -89,7 +89,7 @@ export default function PreviewPage() {
           </div>
         )}
 
-        {fixOpen && <FixPopup draft={draft} problems={problems} onClose={() => setFixOpen(false)} />}
+        {fixOpen && <FixPopup problems={problems} onClose={() => setFixOpen(false)} />}
 
         <div className="actions preview-actions">
           <Link className="link-btn" href="/letter/interview">
@@ -168,13 +168,11 @@ function Page({ draft, page, editing, setEditing }: { draft: Draft; page: PageSp
               ? {
                   onPhoto: (f) => void runPhoto(() => setCoverPhoto(f)),
                   onTitle: (v) => updateDraft(() => ({ coverTitle: v })),
-                  onName: (v) => updateDraft(() => ({ recipientName: v })),
-                  onDate: (v) => v && updateDraft(() => ({ anniversaryDate: v, lateAccepted: false })),
-                  minDate: todayString(),
                   busy,
                 }
               : undefined
           }
+          onVideoTitleChange={editable && leaf?.video && leaf.qid ? title => setVideoTitle(leaf.qid!, title) : undefined}
           photoEdit={
             leaf && photoSide
               ? { onPhoto: (f) => void runPhoto(() => setQuestionPhoto(leaf.qid!, f)), busy }
@@ -202,7 +200,7 @@ function Page({ draft, page, editing, setEditing }: { draft: Draft; page: PageSp
         />
       </ScaledPage>
       {on && leaf && !attachedLetters.length && <LayoutPick design={draft.design} qid={leaf.qid!} value={leaf.layout} />}
-      {on && !isLetter && (
+      {on && !isLetter && !leaf?.video && (
         <div className="pv-edit-bar">
           <span>{leaf ? (photoSide ? "사진을 눌러 바꾸고, 레이아웃도 골라요" : "글을 바로 고쳐요") : "사진·이름·날짜를 바로 고쳐요"}</span>
 
@@ -214,7 +212,7 @@ function Page({ draft, page, editing, setEditing }: { draft: Draft; page: PageSp
 }
 
 // 확정 전에 빠진 것: 첫 단계 정보(받는 분·기념일·늦은 도착 동의)는 이 창에서 바로 고치고, 나머지는 고칠 화면으로 안내한다.
-function FixPopup({ draft, problems, onClose }: { draft: Draft; problems: string[]; onClose: () => void }) {
+function FixPopup({ problems, onClose }: { problems: string[]; onClose: () => void }) {
   const go = (p: string) =>
     p.includes("표지") ? ["/start", "표지 고르러 가기"] :
     p.includes("사진") ? ["/letter/photos", "사진 고르러 가기"] :
@@ -224,11 +222,6 @@ function FixPopup({ draft, problems, onClose }: { draft: Draft; problems: string
       <div className="late-popup__card fix-popup">
         <b id="fix-popup-title">{problems.length ? "완성 전에 채워 주세요" : "모두 채웠어요!"}</b>
         {problems.length > 0 && <ul className="fix-popup__list">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-        {(!draft.recipientName.trim() || !draft.anniversaryDate) && <div className="fix-popup__fields">
-          <label>받으시는 분 (To.)<input type="text" maxLength={12} autoFocus value={draft.recipientName} onChange={(e) => updateDraft(() => ({ recipientName: e.target.value }))} placeholder="이름 또는 애칭" /></label>
-          <label>기념일<input type="date" min={todayString()} value={draft.anniversaryDate} onChange={(e) => updateDraft(() => ({ anniversaryDate: e.target.value, lateAccepted: false }))} /></label>
-        </div>}
-        {problems.some((p) => p.includes("도착에 동의")) && <label className="fix-popup__check"><input type="checkbox" checked={draft.lateAccepted} onChange={(e) => updateDraft(() => ({ lateAccepted: e.target.checked }))} /> 기념일 이후 도착해도 괜찮아요.</label>}
         <div className="late-popup__actions">
           {[...new Map(problems.map(go).filter((x): x is string[] => Boolean(x)).map((x) => [x[0], x])).values()].map(([href, label]) => <Link key={href} className="btn btn--ghost" href={href}>{label}</Link>)}
           <button className="btn" type="button" onClick={onClose}>{problems.length ? "닫기" : "확인"}</button>

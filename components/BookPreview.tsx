@@ -101,11 +101,41 @@ export default function BookPreview() {
         ease: "power2.inOut",
       });
       tl.to(selection, { autoAlpha: 0, scale: .86, duration: .3 });
-      tl.to(progress, { autoAlpha: 1, duration: .2 });
-      tl.to(el.querySelector(".book-making__spinner"), { rotation: 540, duration: .9 });
-      tl.to(making, { autoAlpha: 0, duration: .25 }, "finished");
-      tl.to(model, { autoAlpha: 1, duration: .45 }, "finished");
+      tl.addLabel("loading");
       tl.to({}, { duration: .45 });
+
+      // 로딩 중에는 스크롤을 잠가서, 로딩이 끝나기 전에 뒤의 책이 펼쳐지지 않게 한다
+      let lockY: number | null = null;
+      const block = (e: Event) => e.preventDefault();
+      const blockKeys = (e: KeyboardEvent) => {
+        if ([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "End", "Home"].includes(e.key)) e.preventDefault();
+      };
+      const hold = () => { if (lockY !== null && Math.abs(window.scrollY - lockY) > 1) window.scrollTo({ top: lockY, behavior: "instant" }); };
+      const unlock = () => {
+        if (lockY === null) return;
+        lockY = null;
+        window.removeEventListener("wheel", block);
+        window.removeEventListener("touchmove", block);
+        window.removeEventListener("keydown", blockKeys);
+        window.removeEventListener("scroll", hold);
+      };
+      const lock = () => {
+        const st = tl.scrollTrigger;
+        if (!st || lockY !== null) return;
+        // 'loading' 라벨 바로 뒤(책이 펼쳐지기 전 멈춤 구간) 스크롤 위치에 고정한다
+        lockY = st.start + (st.end - st.start) * ((tl.labels.loading + .2) / tl.duration());
+        window.addEventListener("wheel", block, { passive: false });
+        window.addEventListener("touchmove", block, { passive: false });
+        window.addEventListener("keydown", blockKeys);
+        window.addEventListener("scroll", hold);
+        hold();
+      };
+
+      const loading = gsap.timeline({ paused: true, onComplete: unlock })
+        .to(progress, { autoAlpha: 1, duration: .2 })
+        .to(making, { autoAlpha: 0, duration: .25 }, "+=1.1")
+        .to(model, { autoAlpha: 1, duration: .45 }, "<");
+
       tl.to(model, { xPercent: 50, duration: .4 }, "open");
       sheets.slice(0, -1).forEach((sheet, i) => {
         const at = i === 0 ? "open+=.4" : undefined;
@@ -113,7 +143,15 @@ export default function BookPreview() {
         tl.to({}, { duration: .45 });
       });
       tl.to({}, { duration: .4 });
+      let loadingStarted = false;
       tl.eventCallback("onUpdate", () => {
+        const reachedLoading = tl.time() >= tl.labels.loading;
+        if (reachedLoading !== loadingStarted) {
+          loadingStarted = reachedLoading;
+          if (reachedLoading) { loading.restart(); lock(); }
+          else { loading.pause(0); unlock(); }
+        }
+
         // 넘긴 장은 나중에 넘긴 것이 위로(왼쪽 면), 안 넘긴 장은 앞쪽 장이 위로(오른쪽 면)
         sheets.forEach((sheet, i) => {
           const over = Number(gsap.getProperty(sheet, "rotationY")) < -90;
@@ -122,6 +160,7 @@ export default function BookPreview() {
         const turned = sheets.slice(0, -1).filter((sheet) => Number(gsap.getProperty(sheet, "rotationY")) < -90).length;
         setPage(turned);
       });
+      return unlock;
     });
     return () => mm.revert();
   }, []);
@@ -144,7 +183,17 @@ export default function BookPreview() {
           </div>
           <div className="book-making__progress">
             <p>사진과 편지를 책으로 엮는 중</p>
-            <div className="book-making__spinner" />
+            <svg className="book-making__spinner" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="book-loading-ink">
+                  <stop stopColor="#ed9879" />
+                  <stop offset="1" stopColor="#ffda9d" />
+                </linearGradient>
+              </defs>
+              <circle cx="28" cy="28" r="23" stroke="#fff6e640" strokeWidth="4" />
+              <circle cx="28" cy="28" r="23" pathLength="100" stroke="url(#book-loading-ink)"
+                strokeWidth="4" strokeDasharray="68 32" strokeLinecap="round" />
+            </svg>
           </div>
         </div>
         <div className="book__ground" aria-hidden="true" />

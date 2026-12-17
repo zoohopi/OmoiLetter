@@ -1698,9 +1698,9 @@
 /* STEP 1: 넓은 화면에서는 표지 미리보기(왼쪽, 고정)와 입력(오른쪽)을 나란히 */
 @media (min-width: 900px) {
   .start-page .maker__inner { max-width: 1040px; }
-  .start-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 28px; }
-  .start-layout .start-main { position: sticky; top: 96px; }
-  .start-layout .start-book { margin: 20px 0 0; max-width: none; }
+  .start-layout { margin-top: 28px; }
+
+
   .start-side .start-cover-fields { margin: 20px 0 0; max-width: none; }
 }
 
@@ -1749,4 +1749,45 @@
   .film-cover-preview__faces {
     transition: none;
   }
+}
+.start-page .start-design-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 4vw, 32px);
+  max-width: 680px;
+  margin-inline: auto;
+  text-align: center;
+}
+.start-page .start-design-choice .field__hint { margin: 4px 0 12px; font-size: clamp(15px, 2vw, 17px); }
+.start-page .start-design-choice .layout-pick { justify-content: center; gap: 6px; }
+.start-page .start-design-choice .layout-pick button { padding-inline: clamp(8px, 1.5vw, 14px); }
+.start-page .start-layout .start-book { margin: 24px auto 0; }
+.start-cover-category h2 { font-size: 1.15rem; margin: 0 0 6px; }
+
+.tp-personal-photo .tp-cover-upload__button { position: relative; z-index: 1; }
+
+
+/* Personal cover sample */
+.tp-personal-photo { background-position: center; background-size: cover; }
+.tp--lp .tp-personal-photo { background-image: url("/designs/lp-cover-sample.jpg"); }
+.tp--square-cover .tp-personal-photo { background-image: url("/designs/square-cover-sample.jpg"); }
+.start-page .start-selected-cover-description { margin: 22px auto 0; font-size: clamp(15px, 2vw, 17px); }
+.start-page .start-selected-cover-description + .start-book { margin-top: 12px; }
+
+.personal-cover-flip { perspective: 1100px; }
+.personal-cover-flip__faces {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 550ms ease;
+}
+.personal-cover-flip[data-back="true"] .personal-cover-flip__faces { transform: rotateY(-180deg); }
+.personal-cover-flip__face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+}
+.personal-cover-flip__back { transform: rotateY(180deg); }
+.personal-cover-flip__back img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .personal-cover-flip__faces { transition: none; }
 }
