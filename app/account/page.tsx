@@ -104,15 +104,24 @@ export default function AccountPage() {
       {orderBook && <form className="account-card account-form" onSubmit={event => {
         event.preventDefault(); const values = fields(event);
         const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+        const saveOrderDetails = async () => {
+          await request("/api/account", { action: "profile", data: { displayName: values.memberName, phone: values.memberPhone } });
+          if (orderAddress) return orderAddress;
+          const saved = await request("/api/account", { action: "address", data: { ...values, label: "테스트 배송지" } });
+          if (!saved.addressId) throw new Error("배송지를 저장하지 못했어요.");
+          setOrderAddress(saved.addressId);
+          return saved.addressId as string;
+        };
         void run(async () => {
           if (action === "dispatch") {
-            if (savedOrderInfo !== `${orderBook}:${orderAddress}` || !orderConfirmed) throw new Error("회원정보와 배송지를 저장하고 원고를 확인해 주세요.");
+            if (!orderConfirmed || (!data?.freeTestOrder && savedOrderInfo !== `${orderBook}:${orderAddress}`)) throw new Error("회원정보와 배송지를 저장하고 원고를 확인해 주세요.");
             if (draft?.cloudId === orderBook && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("책을 저장하지 못했어요.");
             if (!data?.freeTestOrder) {
               router.push("/payment-test?bookId=" + orderBook + "&addressId=" + orderAddress);
               return;
             }
-            await request("/api/orders", { bookId: orderBook, addressId: orderAddress });
+            const addressId = await saveOrderDetails();
+            await request("/api/orders", { bookId: orderBook, addressId });
             setOrderBook(null);
             setOrderAddress("");
             setSavedOrderInfo("");
@@ -121,14 +130,7 @@ export default function AccountPage() {
             setMessage("무료 테스트 주문이 접수됐어요. 제작·배송 일정은 확인 후 안내해 드립니다.");
             return;
           }
-          await request("/api/account", { action:"profile", data:{ displayName:values.memberName, phone:values.memberPhone } });
-          let addressId = orderAddress;
-          if (!addressId) {
-            const saved = await request("/api/account", { action: "address", data: { ...values, label: "테스트 배송지" } });
-            addressId = saved.addressId;
-            if (!addressId) throw new Error("배송지를 저장하지 못했어요.");
-            setOrderAddress(addressId);
-          }
+          const addressId = await saveOrderDetails();
           await reload();
           setSavedOrderInfo(`${orderBook}:${addressId}`); setOrderConfirmed(false);
           setMessage("배송지와 회원정보를 저장했어요. 원고를 확인한 뒤 무료 테스트 주문을 접수해 주세요.");
@@ -138,7 +140,7 @@ export default function AccountPage() {
         <p className="account-fine">회원 번호: {user.id}</p>
         <label>주문자 이름<input name="memberName" required maxLength={50} defaultValue={data?.profile?.display_name} onChange={() => setSavedOrderInfo("")} autoComplete="name" /></label>
         <label>주문자 연락처<input name="memberPhone" required type="tel" maxLength={20} defaultValue={data?.profile?.phone} onChange={() => setSavedOrderInfo("")} autoComplete="tel" /></label>
-        <p>{data?.freeTestOrder ? "배송지를 저장하고 원고를 확인하면 결제 없이 테스트 주문을 접수할 수 있어요." : "배송지를 저장한 뒤 토스 테스트 결제를 완료하면 제작 요청이 접수됩니다."}</p>
+        <p>{data?.freeTestOrder ? "배송지와 원고를 확인하고 접수하면 주문자 정보와 배송지도 함께 저장돼요." : "배송지를 저장한 뒤 토스 테스트 결제를 완료하면 제작 요청이 접수됩니다."}</p>
         <label>배송지<select value={orderAddress} onChange={e => { setOrderAddress(e.target.value); setSavedOrderInfo(""); setOrderConfirmed(false); }}><option value="">새 배송지 입력</option>{data?.addresses.map(a => <option key={a.id} value={a.id}>{a.label} · {a.recipient_name} · {a.address1}</option>)}</select></label>
         {!orderAddress && <>
           <label className="account-order-confirm"><input type="checkbox" onChange={e => { const f = e.currentTarget.form; if (!e.currentTarget.checked || !f) return; const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value; (f.elements.namedItem("recipientName") as HTMLInputElement).value = v("memberName"); (f.elements.namedItem("phone") as HTMLInputElement).value = v("memberPhone"); setSavedOrderInfo(""); }} /> 주문자 이름·연락처와 동일</label>
@@ -151,7 +153,7 @@ export default function AccountPage() {
         {savedOrderInfo === `${orderBook}:${orderAddress}` && <p role="status">배송지와 회원정보가 저장되었습니다.</p>}
         <label className="account-order-confirm"><input type="checkbox" checked={orderConfirmed} onChange={e => setOrderConfirmed(e.target.checked)} /><span>책과 배송지를 확인했습니다. 이 원고로 제작을 요청합니다.</span></label>
         <p className="account-fine">접수된 원고와 배송지는 관리자에게 전달됩니다. 제작·배송 일정은 담당자가 안내해 드려요.</p>
-        <button className="account-button" type="submit" value="dispatch" disabled={busy || saving || !orderConfirmed || savedOrderInfo !== `${orderBook}:${orderAddress}`}>{busy ? "처리하는 중…" : data?.freeTestOrder ? "무료 테스트 주문 접수" : "토스 테스트 결제로 이동"}</button>
+        <button className="account-button" type="submit" value="dispatch" disabled={busy || saving || !orderConfirmed || (!data?.freeTestOrder && savedOrderInfo !== `${orderBook}:${orderAddress}`)}>{busy ? "처리하는 중…" : data?.freeTestOrder ? "무료 테스트 주문 접수" : "토스 테스트 결제로 이동"}</button>
       </form>}
       {data?.orders.map(order => <article className="account-card" key={order.id}><div className="account-section-heading"><h2>{STATUS[order.status] || order.status}</h2><span className="account-fine">{new Date(order.created_at).toLocaleDateString("ko-KR")}</span></div><p className="account-fine">{order.order_number}</p><p>{order.shipping_address.recipient_name} · {order.shipping_address.address1} {order.shipping_address.address2}</p>{order.shipments.map((s, i) => <p key={i}>{STATUS[s.status] || s.status} · {s.carrier || "택배사 등록 전"} {s.tracking_number || ""}</p>)}</article>)}
       {data && !data.orders.length && !orderBook && <p className="account-empty">아직 주문한 책이 없어요. 완성한 책에서 주문을 요청할 수 있어요.</p>}
