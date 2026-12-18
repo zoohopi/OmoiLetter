@@ -46,6 +46,8 @@ export async function saveBook(draft: Draft, userId: string) {
       rememberSaveConflict(userId, id, expectedRevision);
       return null;
     }
+    // 서버에서 이미 확정·주문된 책. 다시 시도해도 계속 막히므로 이유를 그대로 알린다.
+    if (error.message === "Submitted book is locked") throw new Error("확정된 책이라 더 이상 고칠 수 없어요. 보관함에서 책을 다시 열어 주세요.");
     throw new Error("책을 보관하지 못했어요. 잠시 후 다시 저장해 주세요.");
   }
   setCloudMetadata(userId, draft.createdAt, { cloudId: id, cloudRevision: Number(revision), cloudSavedAt: draft.updatedAt });

@@ -16,7 +16,8 @@ import type { Draft } from "@/lib/letter/types";
 
 // 미리보기 = 인쇄 템플릿과 같은 컴포넌트를 줄여서 보여준다.
 export default function PreviewPage() {
-  const draft = useDraftGuard();
+  // 확정된 책도 열어 볼 수는 있다. 고치는 기능만 모두 막는다 (ARCHITECTURE.md '확정 후 잠금').
+  const draft = useDraftGuard({ allowSubmitted: true });
   const router = useRouter();
   const [editingPage, setEditingPage] = useState<string | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
@@ -29,6 +30,7 @@ export default function PreviewPage() {
   for (let i = 0; i < inner.length; i += 2) spreads.push(inner.slice(i, i + 2));
 
   const problems = checkReady(draft);
+  const locked = draft.status === "submitted";
 
   return (
     <main className="maker">
@@ -38,18 +40,19 @@ export default function PreviewPage() {
         <p className="maker__lead">
           {BOOK_LABEL} · 내지 {inner.length}쪽 · 실제 인쇄되는 모습 그대로예요.
           <br />
-          표지·사진·글을 <b>두 번 눌러</b> 바로 고칠 수 있어요.
+          {locked ? "확정된 책이라 더 이상 고칠 수 없어요." : <>표지·사진·글을 <b>두 번 눌러</b> 바로 고칠 수 있어요.</>}
         </p>
 
         <div className="pv-list">
           <div className="pv-cover">
             <p className="pv-label">표지</p>
-            <Page draft={draft} page={{ kind: "cover", photoId: draft.coverPhotoId }} editing={editingPage === "cover"} setEditing={(on) => setEditingPage(on ? "cover" : null)} />
+            <Page locked={locked} draft={draft} page={{ kind: "cover", photoId: draft.coverPhotoId }} editing={editingPage === "cover"} setEditing={(on) => setEditingPage(on ? "cover" : null)} />
           </div>
 
           {draft.bookPhotos ? (
             <PhotoPages
               draft={draft}
+              editable={!locked}
               index={selectedPage}
               onSelect={(index) => {
                 setSelectedPage(index);
@@ -57,7 +60,7 @@ export default function PreviewPage() {
               }}
               renderLetterPage={(page) => {
                 const key = page.kind === "leaf" ? page.qid ?? "" : "";
-                return <Page draft={draft} page={page} editing={editingPage === key} setEditing={(on) => setEditingPage(on ? key : null)} />;
+                return <Page locked={locked} draft={draft} page={page} editing={editingPage === key} setEditing={(on) => setEditingPage(on ? key : null)} />;
               }}
             />
           ) : spreads.map((pages, i) => (
@@ -66,7 +69,7 @@ export default function PreviewPage() {
               <div className="pv-spread">
                 {pages.map((page, j) => {
                   const key = `inner-${i}-${j}`;
-                  return <Page key={key} draft={draft} page={page} editing={editingPage === key} setEditing={(on) => setEditingPage(on ? key : null)} />;
+                  return <Page key={key} locked={locked} draft={draft} page={page} editing={editingPage === key} setEditing={(on) => setEditingPage(on ? key : null)} />;
                 })}
               </div>
             </div>
@@ -74,11 +77,11 @@ export default function PreviewPage() {
 
           <div className="pv-cover">
             <p className="pv-label">뒷표지</p>
-            <Page draft={draft} page={{ kind: "back", photoId: draft.coverPhotoId }} editing={editingPage === "back"} setEditing={(on) => setEditingPage(on ? "back" : null)} />
+            <Page locked={locked} draft={draft} page={{ kind: "back", photoId: draft.coverPhotoId }} editing={editingPage === "back"} setEditing={(on) => setEditingPage(on ? "back" : null)} />
           </div>
         </div>
 
-        {problems.length > 0 && (
+        {!locked && problems.length > 0 && (
           <div className="checklist-box">
             <b>확정 전에 확인해 주세요</b>
             <ul>
@@ -91,6 +94,11 @@ export default function PreviewPage() {
 
         {fixOpen && <FixPopup problems={problems} onClose={() => setFixOpen(false)} />}
 
+        {locked ? (
+          <div className="actions preview-actions">
+            <Link className="btn btn--small" href="/account">책 보관함으로</Link>
+          </div>
+        ) : (
         <div className="actions preview-actions">
           <Link className="link-btn" href="/letter/interview">
             ← 편지 고치기
@@ -114,20 +122,21 @@ export default function PreviewPage() {
           </button>
           </div>
         </div>
+        )}
       </div>
     </main>
   );
 }
 
 // 두 번 누르면 그 쪽만 고치는 상태가 된다. 표지·사진·글만 고칠 수 있다.
-function Page({ draft, page, editing, setEditing }: { draft: Draft; page: PageSpec; editing: boolean; setEditing: (on: boolean) => void }) {
+function Page({ draft, page, editing, setEditing, locked = false }: { draft: Draft; page: PageSpec; editing: boolean; setEditing: (on: boolean) => void; locked?: boolean }) {
   const [photoMode, setPhotoMode] = useState<"image" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const leaf = page.kind === "leaf" && page.qid ? page : null;
   // 펼침에서 사진이 놓인 면은 사진을, 반대 면은 글을 고친다
   const photoSide = leaf ? Boolean(leaf.photoPage) || sideOf(draft.design, leaf.layout, "photo") === leaf.side : false;
-  const editable = page.kind === "cover" || Boolean(leaf && (!draft.bookPhotos || photoSide));
+  const editable = !locked && (page.kind === "cover" || Boolean(leaf && (!draft.bookPhotos || photoSide)));
 
   const runPhoto = async (job: () => Promise<void>) => {
     setBusy(true);
