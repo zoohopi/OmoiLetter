@@ -73,9 +73,12 @@ export default function AccountPage() {
     {error && <p role="alert" className="account-error">{error}</p>}{saveError && <div role="alert" className="account-error"><p>{saveError}</p>{saveConflict && <button className="account-button account-button--outline" onClick={() => { copyCurrentDraft(); setMessage("현재 작업을 새 책으로 보관하고 있어요. 기존 최신 책도 그대로 남아요."); }}>현재 작업을 새 책으로 보관</button>}</div>}{message && <p role="status" className="account-notice">{message}</p>}
     {tab === "books" && <>
       {draft && <section className="account-card account-current"><div style={{ width: 140, maxWidth: "40%", flexShrink: 0 }}><ScaledPage><BookPage {...photoEditorProps(draft, "cover", null, () => {}, false)} page={{ kind: "cover", photoId: draft.coverPhotoId }} design={draft.design} size={draft.bookSize} recipientName={draft.recipientName} coverType={draft.coverType} coverTitle={draft.coverTitle} anniversaryDate={draft.anniversaryDate} /></ScaledPage></div><div><h2>{draft.status === "submitted" ? "방금 완성한 책" : "지금 작업 중인 책"}</h2><p>{draft.recipientName || "나의 편지책"}</p><p className="account-fine" role="status">{saveConflict ? "이 기기에 저장됨 · 자동 저장 멈춤" : saving ? "사진과 책을 보관하는 중…" : draft.cloudSavedAt === draft.updatedAt ? "계정에 저장됨" : "이 기기에 저장됨 · 계정에 보관 대기"}</p></div><div className="account-actions"><button className="account-button account-button--white" disabled={busy || saving} onClick={() => { if (draft.status !== "submitted") reopenDraft(); router.push("/letter/preview"); }}>책 확인하기</button>{draft.status === "submitted" && (data?.freeTestOrder || user.id === REVIEW_USER_ID) ? <button className="account-button" disabled={busy || saving} onClick={() => void run(async () => {
-        const id = await saveNow();
+        const submitted = data?.books.find(book => book.id === draft.cloudId && book.status === "submitted");
+        const id = submitted?.id ?? await saveNow();
         if (!id) throw new Error("책을 저장하지 못했어요. 다시 시도해 주세요.");
-        await reload(); if (data?.freeTestOrder) startTestOrder(id); else router.push("/payment-test?bookId=" + id);
+        if (!submitted) await reload();
+        if (data?.freeTestOrder) startTestOrder(id);
+        else router.push("/payment-test?bookId=" + id);
       })}>{data?.freeTestOrder ? "무료 테스트 주문하기" : "테스트 결제 · 주문하기"}</button> : <button className="account-button account-button--outline" disabled={busy || saving} onClick={() => void run(save)}>지금 보관하기</button>}</div></section>}
       {guest && <section className="account-card"><h2>로그인 전에 만들던 책이 있나요?</h2><p>이 기기에 있는 책을 내 계정으로 가져올 수 있어요.</p><button className="account-button account-button--outline" disabled={busy || saving} onClick={() => void run(async () => {
         if (draft && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("현재 책을 먼저 보관해 주세요.");
@@ -115,7 +118,7 @@ export default function AccountPage() {
         void run(async () => {
           if (action === "dispatch") {
             if (!orderConfirmed || (!data?.freeTestOrder && savedOrderInfo !== `${orderBook}:${orderAddress}`)) throw new Error("회원정보와 배송지를 저장하고 원고를 확인해 주세요.");
-            if (draft?.cloudId === orderBook && draft.cloudSavedAt !== draft.updatedAt && !await saveNow()) throw new Error("책을 저장하지 못했어요.");
+            // Only submitted books enter checkout. The server validates the stored manuscript.
             if (!data?.freeTestOrder) {
               router.push("/payment-test?bookId=" + orderBook + "&addressId=" + orderAddress);
               return;
