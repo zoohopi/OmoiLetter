@@ -1,3 +1,4 @@
+import { canPlaceFreeTestOrder } from "@/lib/account/free-test-order";
 import { NextResponse, type NextRequest } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -17,7 +18,7 @@ export async function GET() {
   ]);
   const admin = await db.rpc("is_admin");
   if (results.some(r => r.error)) return json({ error: "보관함을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." }, 500);
-  return json({ isAdmin: admin.data === true && !admin.error, user: { email: user.email ?? null }, profile: results[0].data, books: results[1].data, addresses: results[2].data, orders: results[3].data });
+  return json({ freeTestOrder: !!user.email_confirmed_at && canPlaceFreeTestOrder(user.email), isAdmin: admin.data === true && !admin.error, user: { email: user.email ?? null }, profile: results[0].data, books: results[1].data, addresses: results[2].data, orders: results[3].data });
 }
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin) return json({ error: "허용되지 않은 요청이에요." }, 403);

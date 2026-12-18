@@ -44,7 +44,7 @@ export default function DonePage() {
           <b>주문 전 꼭 확인해 주세요.</b>
           <ol style={{ margin: "16px 0 0", padding: 0, listStyle: "none", color: "var(--cream-dim)", lineHeight: 1.8 }}>
             <li>1. 사진과 글을 꼼꼼히 확인해 주세요. 주문 후에는 수정할 수 없습니다.</li>
-            <li style={{ marginTop: 12 }}>2. 심사용 주문은 보관함에서 배송지를 확인하고 토스 테스트 결제를 완료하면 접수됩니다.</li>
+            <li style={{ marginTop: 12 }}>2. 보관함에서 완성한 책과 주문 옵션을 확인할 수 있어요.</li>
             <li style={{ marginTop: 12 }}>3. 책을 받으신 후 문제가 있다면 연락해 주세요. 확인 후 해결을 도와드리겠습니다.</li>
           </ol>
         </div>
